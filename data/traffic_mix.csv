@@ -1,0 +1,14 @@
+category,share
+returns,0.17
+damage,0.05
+delivery,0.24
+install,0.1
+warranty,0.12
+protection_plan,0.05
+price_match,0.04
+order_change,0.11
+safety,0.005
+recall,0.02
+financing,0.03
+off_topic,0.05
+trick,0.015

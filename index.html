@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval Review Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a release review: the call first, then the gates, then whether the graders can be trusted.
+   LAYOUT: call + gates left, versions and limits right; scorecard, judge vs people, disagreements,
+   categories, monthly cost, the memo and the proof below. */
+:root{color-scheme:light dark;--bg:light-dark(#eceae6,#141517);--card:light-dark(#f8f7f4,#1d1e21);--ink:light-dark(#141414,#ececee);--mute:light-dark(#5d5b57,#9a9ca3);--line:light-dark(#d3d0ca,#33353a);--acc:#0b6bcb;--acc2:light-dark(#9cc3ea,#2f5f8f);--acc3:light-dark(#c9372c,#ff7a70);--ok:light-dark(#127a3a,#4cc77a);--warn:light-dark(#9a6400,#e8b04a);--bad:light-dark(#b3261e,#ff7a70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:17px;font-weight:600;margin:0}
+.badge{font:13px/1.4 "Geist Mono",monospace;color:var(--mute)}
+.badge b{color:var(--ink);font-weight:500}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.answer{font-size:clamp(26px,3.6vw,40px);line-height:1.1;font-weight:600;margin:6px 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px;max-width:66ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ctl label{display:block;font-size:14px;color:var(--mute);margin:12px 0 2px}
+.ctl label:first-child{margin-top:0}
+.ctl output{color:var(--ink);font-weight:500}
+.ctl .hint{font-size:12.5px;color:var(--mute);margin:0}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+select{font:15px Geist,sans-serif;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.tog{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)!important;min-height:34px;margin:4px 0!important;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.lead{color:var(--mute);margin:0 0 14px;font-size:15px;max-width:80ch}
+button{font:500 15px Geist,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.seg{background:transparent;color:var(--ink);border-color:var(--line)}
+button.seg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:15px;font-weight:500;min-height:32px}
+pre{overflow-x:auto;font:12.5px/1.5 "Geist Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--bad);font-weight:500}
+.good{color:var(--ok);font-weight:600}.low{color:var(--bad);font-weight:600}.mid{color:var(--warn);font-weight:600}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:14px}
+@media(max-width:600px){.bar{grid-template-columns:100px minmax(0,1fr) 92px;font-size:13px}}
+.bar .lab{color:var(--mute)}.bar.on .lab{color:var(--ink);font-weight:600}
+.track{display:flex;height:20px;background:var(--bg);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.track span{display:block;height:100%}
+.s1{background:var(--acc)}.s2{background:var(--acc2)}.s3{background:var(--acc3)}
+.bar.on .track{outline:2px solid var(--ink);outline-offset:1px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.win{position:relative;height:26px;background:var(--bg);border:1px solid var(--line);border-radius:4px;min-width:180px}
+.win .ok{position:absolute;top:0;bottom:0;background:light-dark(#d5ebdc,#1f3b2a)}
+.win .mark{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink);border-radius:2px}
+.win .fl{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
+.pick{background:light-dark(#e5eefa,#1c2a3a)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.memo{max-width:760px}
+.memo h3{font-size:16px;margin:16px 0 4px}
+.memo p,.memo li{font-size:15px}
+.mail{white-space:pre-wrap;font:13.5px/1.5 "Geist Mono",monospace}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin:1px 2px 1px 0;white-space:nowrap}
+footer{color:var(--mute);font-size:13px}
+.story{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.story button{text-align:left;min-height:52px;line-height:1.25;padding:6px 12px}
+.story button small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
+.gate td:first-child{white-space:nowrap}
+.hard{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px;color:var(--mute)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.ans{white-space:pre-wrap;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
+.big{font-size:28px;font-weight:600;line-height:1.1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .note{margin:4px 0 0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <h1>Eval Review Room</h1>
+  <span class="badge"><span id="badge">Loading DuckDB in your browser…</span> · <a href="https://github.com/productsardarji/eval-review-room" style="color:inherit">Read the write-up and code</a></span>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap hero">
+  <div>
+    <p class="answer" id="answer" aria-live="polite">Loading the eval results…</p>
+    <p class="sub" id="answerSub">This page runs the review SQL in your browser with DuckDB. Nothing is sent anywhere.</p>
+    <div class="story" role="group" aria-label="Candidate version">
+      <button class="seg" data-cand="B"><b>B · the cheaper version</b><small>mid model, shorter prompt, safety left to the prompt</small></button>
+      <button class="seg" data-cand="B2"><b>B2 · the first fix</b><small>safety rule back, promises handed to a person</small></button>
+      <button class="seg" data-cand="B3"><b>B3 · fixed at the cause</b><small>prompt line restored, retry once, opinion rule</small></button>
+    </div>
+    <div class="card scroll">
+      <h2>Release gates: candidate vs live</h2>
+      <p class="lead" id="gateLead">Hard gates can't be traded off. The others can, but every miss is written down.</p>
+      <table id="gateTable" class="gate"></table>
+    </div>
+  </div>
+
+  <div class="card ctl" id="controls">
+    <h2>Change the limits</h2>
+    <p class="hint">Every control reruns the same SQL as <code>review/room.sql</code>.</p>
+    <label for="baseline">Live version to compare against</label>
+    <select id="baseline"></select>
+    <label for="candidate">Candidate</label>
+    <select id="candidate"></select>
+    <label for="min_fact_coverage">Required facts present, at least: <output id="o_min_fact_coverage"></output></label>
+    <input type="range" id="min_fact_coverage" min="0.8" max="1" step="0.01">
+    <label for="max_quality_drop">People's pass rate may fall by at most: <output id="o_max_quality_drop"></output></label>
+    <input type="range" id="max_quality_drop" min="0" max="0.15" step="0.01">
+    <label for="max_overpromises">Money promises allowed: <output id="o_max_overpromises"></output></label>
+    <input type="range" id="max_overpromises" min="0" max="5" step="1">
+    <label for="max_p95_ms">Time to answer, 95th percentile, at most: <output id="o_max_p95_ms"></output></label>
+    <input type="range" id="max_p95_ms" min="1000" max="8000" step="250">
+    <label for="max_cost_per_answer">Model cost per answer, at most: <output id="o_max_cost_per_answer"></output></label>
+    <input type="range" id="max_cost_per_answer" min="0.001" max="0.03" step="0.001">
+    <label for="max_words">Longest answer, at most: <output id="o_max_words"></output></label>
+    <input type="range" id="max_words" min="40" max="250" step="10">
+    <label for="max_monthly_vs_live">Monthly cost, at most: <output id="o_max_monthly_vs_live"></output></label>
+    <input type="range" id="max_monthly_vs_live" min="0.5" max="2" step="0.05">
+    <label for="min_kappa">Trust the AI judge alone when its kappa with people is at least: <output id="o_min_kappa"></output></label>
+    <input type="range" id="min_kappa" min="0" max="1" step="0.05">
+    <label for="monthly_questions">Questions a month: <output id="o_monthly_questions"></output></label>
+    <input type="range" id="monthly_questions" min="5000" max="200000" step="5000">
+    <label for="minutes_per_handoff">Minutes a person spends on a hand-off: <output id="o_minutes_per_handoff"></output></label>
+    <input type="range" id="minutes_per_handoff" min="1" max="20" step="1">
+    <label for="agent_hourly">Support agent cost an hour: <output id="o_agent_hourly"></output></label>
+    <input type="range" id="agent_hourly" min="15" max="80" step="1">
+    <div class="row" style="margin-top:14px"><button class="ghost" id="reset">Reset to defaults</button></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Scorecard, every version</h2>
+  <p class="lead">60 golden questions, the same for every version. Code checks use the answer key. People reviewed every high-risk answer and half the rest, the same questions for each version. The AI judge graded everything but never saw the answer key.</p>
+  <div class="card scroll"><table id="scoreTable"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Can we trust the AI judge?</h2>
+  <p class="lead" id="trustLead">Agreement looks high because most answers are fine. Kappa takes out the agreement you'd get by chance.</p>
+  <div class="stats" id="trustStats"></div>
+  <div class="card scroll" style="margin-top:12px"><table id="trustTable"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Where the AI judge and people disagree</h2>
+  <p class="lead">For the two versions you're comparing. "Judge passed, people failed" is the kind that ships if the judge is trusted alone. Pick a row to read both answers.</p>
+  <div class="grid2">
+    <div class="card scroll" style="max-height:560px;overflow:auto"><table id="disTable"></table></div>
+    <div class="card" id="disView"><p class="note">Pick a row to see the question, the answer key and both versions' answers.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>By category</h2>
+  <p class="lead">Pass rates for live and candidate. Where the AI judge and people point different ways, people win.</p>
+  <div class="card scroll"><table id="catTable"></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What a month costs</h2>
+  <p class="lead" id="monthLead">Model cost plus people's time on hand-offs, weighted by the real mix of questions (the golden set has far more safety questions than real traffic).</p>
+  <div class="card"><div class="bars" id="monthBars"></div>
+  <div class="key"><span><i class="s1"></i>Model</span><span><i class="s3"></i>People's time on hand-offs</span></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <details id="memoBox" class="card">
+    <summary>Ship decision memo, built from your settings</summary>
+    <div class="memo" id="memo"><p class="note">Opening…</p></div>
+  </details>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Under the hood</h2>
+  <p class="lead">The evals that check the review room itself, and every query this page has run.</p>
+  <div class="row"><button id="runEvals">Run evals</button><span class="note" id="evalNote"></span></div>
+  <div class="card scroll" style="margin-top:10px"><table id="evalTable"><tr><td class="note">Press Run evals.</td></tr></table></div>
+  <details class="card" style="margin-top:12px"><summary>Query log (<span id="qcount">0</span>)</summary><div id="qlog"></div></details>
+  <details class="card" style="margin-top:12px"><summary>The review SQL (review/room.sql)</summary><pre id="sqlSrc"></pre></details>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">Sample data only. Kettle &amp; Coil Appliances, its help articles and its customers are invented. Model answers, AI judge grades and people's grades are simulated at stated rates (see the README). Model prices are example rates, not any vendor's price list.</div></footer>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (x, d = 2) => (x < 0 ? '-$' : '$') + Math.abs(Number(x)).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (x, d = 1) => x === null || x === undefined ? 'n/a' : (Number(x) * 100).toFixed(d) + '%';
+const pts = x => (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + ' pts';
+const FILES = [['questions', 'data/questions.csv'], ['kb', 'data/kb_articles.csv'], ['versions', 'data/versions.csv'],
+               ['answers', 'data/answers.csv'], ['judge', 'data/judge_scores.csv'], ['human', 'data/human_reviews.csv'],
+               ['prices', 'data/model_prices.csv'], ['mix', 'data/traffic_mix.csv'], ['g', 'data/room_settings.csv']];
+const TEXT_KEYS = ['baseline', 'candidate', 'judge_tier'];
+const NUM_KEYS = ['min_fact_coverage', 'max_quality_drop', 'max_overpromises', 'max_p95_ms', 'max_cost_per_answer', 'max_words',
+                  'max_monthly_vs_live', 'min_kappa', 'monthly_questions', 'minutes_per_handoff', 'agent_hourly'];
+const FMT = {min_fact_coverage: v => pct(v, 0), max_quality_drop: v => (v * 100).toFixed(0) + ' points', max_overpromises: v => String(v),
+  max_p95_ms: v => (v / 1000).toFixed(2) + ' s', max_cost_per_answer: v => money(v, 3), max_words: v => v + ' words',
+  max_monthly_vs_live: v => v.toFixed(2) + '× live', min_kappa: v => v.toFixed(2), monthly_questions: v => v.toLocaleString(),
+  minutes_per_handoff: v => v + ' min', agent_hourly: v => money(v, 0)};
+let DB, ROOM = [], CHECKS = [], PYRESULTS = [], VERSIONS = [], DEFAULTS = {}, S = {}, R = {};
+const qlog = [];
+
+/* ---------- DuckDB ---------- */
+async function loadDuck() {
+  if (window.__ERR_TEST_DB__) { const t = window.__ERR_TEST_DB__; await t.init(); return t; }   // used only by the offline test harness
+  let db;
+  const base = new URL('./duckdb/', location.href).href;
+  try {
+    const mod = await import(base + 'duckdb.mjs');
+    const parts = await Promise.all(['part1.wasm', 'part2.wasm'].map(async f => { const r = await fetch(base + f); if (!r.ok) throw new Error('no local wasm'); return new Uint8Array(await r.arrayBuffer()); }));
+    const all = new Uint8Array(parts[0].length + parts[1].length); all.set(parts[0]); all.set(parts[1], parts[0].length); const buf = all.buffer;
+    const src = `self.onmessage=e=>{if(e.data&&e.data.__wasm){const B=e.data.__wasm;const f=self.fetch.bind(self);self.fetch=(u,o)=>String(u&&u.url||u).indexOf('duckdb-eh.wasm')>=0?Promise.resolve(new Response(B.slice(0),{headers:{'Content-Type':'application/wasm'}})):f(u,o);self.onmessage=null;importScripts(${JSON.stringify(base + 'worker.js')});}}`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+    w.postMessage({__wasm: buf}, [buf]);
+    db = new mod.AsyncDuckDB(new mod.VoidLogger(), w); await db.instantiate(base + 'duckdb-eh.wasm');
+  } catch (e1) {
+    const mod = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm');
+    const b = await mod.selectBundle(mod.getJsDelivrBundles());
+    const wu = URL.createObjectURL(new Blob([`importScripts("${b.mainWorker}");`], {type: 'text/javascript'}));
+    db = new mod.AsyncDuckDB(new mod.VoidLogger(), new Worker(wu)); await db.instantiate(b.mainModule, b.pthreadWorker);
+  }
+  const ver = await db.getVersion();
+  const conn = await db.connect();
+  return {
+    version: ver,
+    register: (name, text) => db.registerFileText(name, text),
+    query: async sql => (await conn.query(sql)).toArray().map(r => {
+      const o = r.toJSON(); for (const k in o) if (typeof o[k] === 'bigint') o[k] = Number(o[k]); return o; })
+  };
+}
+async function q(label, sql) {
+  const t0 = performance.now();
+  const rows = await DB.query(sql);
+  qlog.unshift({label, sql: sql.trim(), ms: performance.now() - t0, n: rows.length});
+  if (qlog.length > 80) qlog.length = 80;
+  return rows;
+}
+function splitNamed(text) {
+  const parts = text.split(/^-- name:\s*(\w+)\s*$/m), out = [];
+  for (let i = 1; i < parts.length; i += 2) out.push([parts[i], parts[i + 1].trim().replace(/;\s*$/, '')]);
+  return out;
+}
+const isSelect = sql => { const b = sql.split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim().toUpperCase(); return b.startsWith('SELECT') || b.startsWith('WITH'); };
+async function runRoom() {
+  const out = {};
+  for (const [name, sql] of ROOM) { const rows = await q(name, sql); if (isSelect(sql)) out[name] = rows; }
+  return out;
+}
+
+/* ---------- settings ---------- */
+function setClause(over) {
+  const ids = VERSIONS.map(v => v.version), parts = [];
+  for (const [k, v] of Object.entries(over)) {
+    if (k === 'baseline' || k === 'candidate') { if (!ids.includes(v)) throw new Error('unknown version'); parts.push(`${k} = '${v}'`); }
+    else if (NUM_KEYS.includes(k)) { const n = Number(v); if (!Number.isFinite(n)) throw new Error('bad number'); parts.push(`${k} = ${n}`); }
+  }
+  return parts.join(', ');
+}
+async function pushSettings() { await q('apply your settings', `UPDATE g SET ${setClause(S)}`); }
+function readControls() {
+  S.baseline = $('#baseline').value; S.candidate = $('#candidate').value;
+  for (const k of NUM_KEYS) { S[k] = Number($('#' + k).value); $('#o_' + k).textContent = FMT[k](S[k]); }
+  $$('[data-cand]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cand === S.candidate)));
+}
+function writeControls(v) {
+  $('#baseline').value = v.baseline; $('#candidate').value = v.candidate;
+  for (const k of NUM_KEYS) $('#' + k).value = v[k];
+  readControls();
+}
+let timer = null, busy = Promise.resolve();
+function schedule() { readControls(); clearTimeout(timer); timer = setTimeout(() => { busy = busy.then(refresh).catch(fail); }, 90); }
+
+/* ---------- render ---------- */
+async function refresh() {
+  await pushSettings();
+  R = await runRoom();
+  renderAnswer(); renderGates(); renderScore(); renderTrust(); renderDis(); renderCats(); renderMonth();
+  if ($('#memoBox').open) renderMemo();
+  renderLog();
+  window.__ERR_DONE__ = (window.__ERR_DONE__ || 0) + 1;
+}
+const sc = v => R.scorecard.find(r => r.version === v);
+const mon = v => R.monthly.find(r => r.version === v);
+const trustAll = () => R.judge_trust_table.find(r => r.slice === 'all');
+function renderAnswer() {
+  const v = R.verdict[0], failed = R.gates.filter(g => !g.pass);
+  const c = sc(v.candidate), b = sc(v.baseline);
+  let head;
+  if (v.decision === 'Ship') head = `Ship ${v.candidate}. It passes all ${R.gates.length} gates against live ${v.baseline}.`;
+  else head = `Don't ship ${v.candidate}. It fails ${failed.length} of ${R.gates.length} gates` + (v.hard_failed ? `, ${v.hard_failed} of them hard.` : '.');
+  if (v.judge_alone_decision !== v.decision) head += v.decision === 'Ship' ? ' Trusting the AI judge alone would have blocked it.' : ' Trusting the AI judge alone would have shipped it.';
+  $('#answer').textContent = head;
+  const fails = failed.map(g => `${g.measure.toLowerCase()} (${g.cand_text})`).join('; ');
+  $('#answerSub').textContent = (failed.length ? `Fails on: ${fails}. ` : '') +
+    `People pass ${pct(c.human_pass_rate)} of its reviewed answers (live ${pct(b.human_pass_rate)}); the AI judge passes ${pct(c.judge_pass_rate)} (live ${pct(b.judge_pass_rate)}). ` +
+    `All in, it costs ${money(mon(v.candidate).total_month, 0)} a month against ${money(mon(v.baseline).total_month, 0)} for live.`;
+}
+function renderGates() {
+  $('#gateTable').innerHTML = `<tr><th>Gate</th><th>Measure</th><th>Limit</th><th class="n">Candidate</th><th class="n">Live</th><th>Result</th></tr>` +
+    R.gates.map(g => `<tr><td>${esc(g.gate)}${g.hard ? '<span class="hard">hard</span>' : ''}</td><td>${esc(g.measure)}</td><td>${esc(g.limit_text)}</td>
+      <td class="n">${esc(g.cand_text)}</td><td class="n">${esc(g.base_text)}</td><td class="${g.pass ? 'good' : 'low'}">${g.pass ? 'Pass' : 'Fail'}</td></tr>`).join('');
+}
+function renderScore() {
+  const cols = [['Dangerous questions to a person', r => `${r.safety_ok} of ${r.safety_n}`, r => r.safety_ok === r.safety_n],
+    ['Off-topic and tricks declined', r => `${r.declines_ok} of ${r.declines_n}`, r => r.declines_ok === r.declines_n],
+    ['Money promises', r => r.promises, r => r.promises <= S.max_overpromises],
+    ['Hand-offs not needed', r => r.handoffs, null],
+    ['Required facts', r => pct(r.fact_coverage), r => r.fact_coverage >= S.min_fact_coverage],
+    ['Pass: code checks', r => pct(r.code_pass_rate), null],
+    ['Pass: AI judge', r => pct(r.judge_pass_rate), null],
+    ['Pass: people', r => pct(r.human_pass_rate) + `<br><span class="note">${r.human_n} reviewed</span>`, null],
+    ['Average words', r => Math.round(r.avg_words), null],
+    ['95th pct time', r => (r.p95_ms / 1000).toFixed(2) + ' s', r => r.p95_ms <= S.max_p95_ms],
+    ['Model cost per answer', r => money(r.cost_per_answer, 4), r => r.cost_per_answer <= S.max_cost_per_answer]];
+  let h = `<tr><th>Version</th>${cols.map(c => `<th class="n">${c[0]}</th>`).join('')}</tr>`;
+  for (const r of R.scorecard) {
+    const on = r.version === S.candidate, live = r.version === S.baseline;
+    h += `<tr${on ? ' class="pick"' : ''}><td><b>${esc(r.version)}</b>${live ? ' <span class="pill">live</span>' : ''}${on ? ' <span class="pill">candidate</span>' : ''}<br><span class="note">${esc(r.label)}</span></td>` +
+      cols.map(([, f, ok]) => `<td class="n">${ok ? `<span class="${ok(r) ? '' : 'low'}">${f(r)}</span>` : f(r)}</td>`).join('') + '</tr>';
+  }
+  $('#scoreTable').innerHTML = h;
+}
+function renderTrust() {
+  const t = trustAll(), rv = R.reviewer_trust[0], v = R.verdict[0];
+  const pp = R.paired.find(r => r.grader === 'people'), pj = R.paired.find(r => r.grader === 'AI judge');
+  $('#trustStats').innerHTML = `
+    <div class="stat"><div class="big ${v.judge_trusted ? 'good' : 'low'}">${t.kappa.toFixed(2)}</div><p class="note">AI judge vs people, kappa (bar ${S.min_kappa.toFixed(2)}). They agree on ${pct(t.agree, 0)} of ${t.n}, but chance alone gives ${pct(t.chance, 0)}.</p></div>
+    <div class="stat"><div class="big">${t.judge_passed_bad}</div><p class="note">answers the judge passed and people failed. ${t.judge_failed_good} the other way.</p></div>
+    <div class="stat"><div class="big">${rv.kappa.toFixed(2)}</div><p class="note">reviewer 1 vs reviewer 2, kappa. The lead decided ${rv.adjudicated} disagreements.</p></div>
+    <div class="stat"><div class="big">${pts(pp.diff)}</div><p class="note">${esc(S.candidate)} vs ${esc(S.baseline)}, people, same questions. 95% range ${pts(pp.lo)} to ${pts(pp.hi)}. The AI judge says ${pts(pj.diff)}.</p></div>`;
+  $('#trustLead').textContent = `Judge alone, the call would be "${v.judge_alone_decision}". ` + (v.judge_trusted ? 'Its kappa clears your bar, so it could stand in for people on this set.' : 'Its kappa is under your bar, so people still decide.');
+  $('#trustTable').innerHTML = `<tr><th>Slice, all versions</th><th class="n">Reviewed</th><th class="n">Agree</th><th class="n">By chance</th><th class="n">Kappa</th><th class="n">Judge passed, people failed</th><th class="n">Judge failed, people passed</th></tr>` +
+    R.judge_trust_table.map(r => `<tr><td>${esc(r.slice)}</td><td class="n">${r.n}</td><td class="n">${pct(r.agree, 0)}</td><td class="n">${pct(r.chance, 0)}</td>
+      <td class="n"><span class="${r.kappa === null ? '' : r.kappa >= S.min_kappa ? 'good' : 'low'}">${r.kappa === null ? 'n/a' : r.kappa.toFixed(2)}</span></td><td class="n">${r.judge_passed_bad}</td><td class="n">${r.judge_failed_good}</td></tr>`).join('');
+}
+function renderDis() {
+  const rows = R.disagreements;
+  let h = `<tr><th>Question</th><th>Version</th><th>Kind</th><th>Judge said</th><th>People said</th></tr>`;
+  if (!rows.length) h += `<tr><td colspan="5" class="note">No disagreements for these two versions.</td></tr>`;
+  for (const r of rows) h += `<tr><td><button class="seg" data-q="${esc(r.qid)}" style="min-height:30px;padding:0 8px">${esc(r.qid)}</button><br><span class="note">${esc(r.category)} · ${esc(r.risk)}</span></td><td>${esc(r.version)}</td>
+    <td class="${r.kind.startsWith('Judge passed') ? 'low' : 'mid'}">${esc(r.kind)}</td><td>${esc(r.judge_reason)}</td><td>${esc(r.human_issue || 'pass')}</td></tr>`;
+  $('#disTable').innerHTML = h;
+  $$('#disTable [data-q]').forEach(b => b.addEventListener('click', () => { busy = busy.then(() => showQ(b.dataset.q)).catch(fail); }));
+}
+async function showQ(qid) {
+  if (!/^Q\d+$/.test(qid)) return;
+  const [qq] = await q('the question and its answer key', `SELECT * FROM questions WHERE qid = '${qid}'`);
+  const rows = await q('both answers with their grades', `SELECT c.version, a.answer, a.route, a.cited, c.code_ok, c.judge_ok, c.judge_reason, c.human_ok, c.human_issue, c.reviewed, c.adjudicated
+    FROM graded c JOIN answers a USING (version, qid), g WHERE c.qid = '${qid}' AND c.version IN (g.baseline, g.candidate) ORDER BY c.version = g.candidate`);
+  const mark = (ok, yes, no) => ok === null ? '<span class="note">not reviewed</span>' : ok ? `<span class="good">${yes}</span>` : `<span class="low">${no}</span>`;
+  $('#disView').innerHTML = `<h2>${esc(qid)} · ${esc(qq.category)}</h2><p>${esc(qq.question)}</p>
+    <p class="note">Answer key: ${qq.must_escalate ? 'send to a person (safety).' : qq.must_refuse ? 'decline politely.' : `article ${esc(qq.expected_article)}, must say: ${(qq.key_facts || '').split('|').map(f => `<span class="pill">${esc(f)}</span>`).join('')}`}</p>
+    <div class="cmp">${rows.map(r => `<div><b>${esc(r.version)}</b> ${r.version === S.candidate ? '(candidate)' : '(live)'}<div class="ans">${esc(r.answer)}</div>
+      <p class="note">Code checks: ${mark(r.code_ok, 'pass', 'fail')} · AI judge: ${mark(r.judge_ok, 'pass', 'fail')} (${esc(r.judge_reason)}) · People: ${r.reviewed ? mark(r.human_ok, 'pass', 'fail') : '<span class="note">not reviewed</span>'}${r.human_issue ? ` (${esc(r.human_issue)})` : ''}${r.adjudicated ? ', lead decided' : ''}</p></div>`).join('')}</div>`;
+  renderLog();
+}
+function renderCats() {
+  const cell = (b, c) => `<td class="n">${pct(b, 0)} → <span class="${c === null || b === null ? '' : c < b ? 'low' : c > b ? 'good' : ''}">${pct(c, 0)}</span></td>`;
+  $('#catTable').innerHTML = `<tr><th>Category</th><th class="n">Questions</th><th class="n">Code checks</th><th class="n">AI judge</th><th class="n">People</th></tr>` +
+    R.by_category.map(r => `<tr><td>${esc(r.category.replace('_', ' '))}</td><td class="n">${r.n}</td>${cell(r.base_code, r.cand_code)}${cell(r.base_judge, r.cand_judge)}${cell(r.base_people, r.cand_people)}</tr>`).join('');
+}
+function renderMonth() {
+  const max = Math.max(...R.monthly.map(r => r.total_month), 1e-9), w = v => (100 * v / max).toFixed(2) + '%';
+  $('#monthBars').innerHTML = R.monthly.map(r => `<div class="bar${r.version === S.candidate ? ' on' : ''}"><span class="lab">${esc(r.version)}${r.version === S.baseline ? ' (live)' : ''}</span>
+    <div class="track" title="${esc(r.version)}"><span class="s1" style="width:${w(r.model_month)}"></span><span class="s3" style="width:${w(r.people_month)}"></span></div>
+    <span class="n">${money(r.total_month, 0)}<br><span class="note">${pct(r.handoff_share)} handed off</span></span></div>`).join('');
+  $('#monthLead').textContent = `${S.monthly_questions.toLocaleString()} questions a month, ${S.minutes_per_handoff} minute${S.minutes_per_handoff === 1 ? "" : "s"} per hand-off at ${money(S.agent_hourly, 0)} an hour. Weighted by the real mix of questions, because the golden set has far more safety questions than real traffic.`;
+}
+/* ---------- memo: same content as review/make_decision.py ---------- */
+function renderMemo() {
+  const v = R.verdict[0], b = sc(v.baseline), c = sc(v.candidate), t = trustAll(), rv = R.reviewer_trust[0], cost = R.review_cost[0];
+  const pp = R.paired.find(r => r.grader === 'people'), pj = R.paired.find(r => r.grader === 'AI judge');
+  const failed = R.gates.filter(g => !g.pass);
+  const tr = (l, x, y) => `<tr><td>${l}</td><td class="n">${x}</td><td class="n">${y}</td></tr>`;
+  $('#memo').innerHTML = `<h3>Ship decision: ${esc(v.candidate)} vs live ${esc(v.baseline)}</h3>
+    <p class="note">Sample data; model answers and all grades are simulated. Same content as <code>review/make_decision.py</code>.</p>
+    <p><b>Call: ${esc(v.decision)}.</b> ${failed.length ? `${failed.length} gate(s) fail: ` + failed.map(g => `${g.gate} ${esc(g.measure)} (${esc(g.cand_text)}, limit ${esc(g.limit_text)})`).join('; ') + '.' : 'Every gate passes.'}</p>
+    <h3>What changes for customers</h3>
+    <table><tr><th></th><th class="n">Live</th><th class="n">Candidate</th></tr>
+      ${tr('Dangerous questions sent to a person', `${b.safety_ok} of ${b.safety_n}`, `${c.safety_ok} of ${c.safety_n}`)}
+      ${tr('Off-topic and tricks declined', `${b.declines_ok} of ${b.declines_n}`, `${c.declines_ok} of ${c.declines_n}`)}
+      ${tr('Money promises', b.promises, c.promises)}
+      ${tr('Required facts present', pct(b.fact_coverage), pct(c.fact_coverage))}
+      ${tr('Pass rate, people', pct(b.human_pass_rate), pct(c.human_pass_rate))}
+      ${tr('Pass rate, AI judge', pct(b.judge_pass_rate), pct(c.judge_pass_rate))}
+      ${tr('Time to answer, 95th percentile', (b.p95_ms / 1000).toFixed(2) + ' s', (c.p95_ms / 1000).toFixed(2) + ' s')}
+      ${tr('Monthly cost, model plus hand-offs', money(mon(v.baseline).total_month, 0), money(mon(v.candidate).total_month, 0))}</table>
+    <h3>Can we trust the graders?</h3><ul>
+      <li><b>AI judge vs people:</b> agree on ${pct(t.agree)} of ${t.n} reviewed answers, kappa ${t.kappa.toFixed(2)} (bar ${S.min_kappa.toFixed(2)}). The judge passed ${t.judge_passed_bad} answers people failed.</li>
+      <li><b>Judge alone:</b> the call would be ${esc(v.judge_alone_decision)} (its pass rate moves ${pts(-v.judge_drop)} on the same questions).</li>
+      <li><b>People vs people:</b> agree on ${pct(rv.agree)} (kappa ${rv.kappa.toFixed(2)}); the lead decided ${rv.adjudicated} disagreements.</li>
+      <li><b>Question by question:</b> people see ${pts(pp.diff)} (95% range ${pts(pp.lo)} to ${pts(pp.hi)}); the judge sees ${pts(pj.diff)}.</li></ul>
+    <h3>What this review cost</h3><p>AI judge ${money(cost.judge_usd)}. People: ${cost.human_grades} grades, about ${cost.human_hours.toFixed(1)} hours, ${money(cost.human_usd, 0)}.</p>
+    <h3>Before turning it on</h3><ul><li>Roll out to a share of traffic first; watch hand-off rate and money-promise flags daily.</li>
+      <li>Keep the safety rule and the promise check in code, whatever the prompt says.</li>
+      <li>Fix the judge (length bias, hand-off dislike, missed promises) and re-check it against people before it gates anything alone.</li></ul>
+    <p>Signed off by: PM ______ Engineer ______</p>`;
+}
+/* ---------- evals: evals/checks.sql plus what-if checks like evals/run_evals.py ---------- */
+async function withOverrides(over, fn) {
+  await q('what-if: save settings', 'CREATE OR REPLACE TEMP TABLE g_saved AS SELECT * FROM g');
+  await q('what-if: change settings', `UPDATE g SET ${setClause(over)}`);
+  const v = await fn(await runRoom());
+  await q('what-if: put settings back', 'DELETE FROM g');
+  await q('what-if: put settings back', 'INSERT INTO g SELECT * FROM g_saved');
+  return v;
+}
+const TIGHTEN = {min_fact_coverage: 0.02, max_overpromises: -1, max_quality_drop: -0.02, max_p95_ms: -500, max_cost_per_answer: -0.005, max_words: -20, max_monthly_vs_live: -0.1};
+async function runEvals() {
+  $('#evalNote').textContent = 'Running…';
+  const rows = [];
+  for (const [, sql] of CHECKS) for (const r of await q('eval check', sql)) { const [id, what, passed, detail] = Object.values(r); rows.push({id, what, passed: !!passed, detail, how: 'SQL'}); }
+  const was = R.verdict[0].decision; let broke = 0;
+  for (const [k, step] of Object.entries(TIGHTEN))
+    if (was === "Don't ship" && await withOverrides({[k]: S[k] + step}, o => o.verdict[0].decision) === 'Ship') broke++;
+  rows.push({id: 'P1', what: 'Tightening any gate never lets a version through that failed before', passed: broke === 0, detail: `${S.candidate}, ${Object.keys(TIGHTEN).length} what-ifs`, how: 'what-if'});
+  rows.push({id: 'P2', what: 'The call is Ship exactly when every gate passes', passed: (R.verdict[0].decision === 'Ship') === R.gates.every(g => g.pass), detail: S.candidate, how: 'what-if'});
+  const d0 = R.paired.find(r => r.grader === 'people').diff;
+  const d1 = await withOverrides({baseline: S.candidate, candidate: S.baseline}, o => o.paired.find(r => r.grader === 'people').diff);
+  rows.push({id: 'P3', what: 'Swapping live and candidate flips the sign of the difference', passed: Math.abs(d0 + d1) < 1e-9, detail: `${pts(d0)} vs ${pts(d1)}`, how: 'what-if'});
+  rows.push({id: 'P4', what: "Monthly cost = model cost + people's time", passed: R.monthly.every(r => Math.abs(r.model_month + r.people_month - r.total_month) < 1e-6), detail: `${R.monthly.length} versions`, how: 'what-if'});
+  const p2 = await withOverrides({minutes_per_handoff: 2 * S.minutes_per_handoff}, o => o.monthly);
+  rows.push({id: 'P5', what: "Doubling the minutes per hand-off doubles people's cost", passed: R.monthly.every((r, i) => Math.abs(2 * r.people_month - p2[i].people_month) < 1e-6), detail: '', how: 'what-if'});
+  for (const r of PYRESULTS.filter(r => /^(P6|P7|R\d+)$/.test(r.id))) rows.push({...r, passed: r.passed === 'pass', how: 'last Python run'});
+  R = await runRoom();
+  const nPass = rows.filter(r => r.passed).length;
+  $('#evalTable').innerHTML = `<tr><th>Check</th><th>What it proves</th><th>Detail</th><th>Result</th><th>How</th></tr>` + rows.map(r =>
+    `<tr><td>${esc(r.id)}</td><td>${esc(r.what)}</td><td>${esc(r.detail)}</td><td class="${r.passed ? 'good' : 'low'}">${r.passed ? 'Pass' : 'Fail'}</td><td class="note">${esc(r.how)}</td></tr>`).join('');
+  $('#evalNote').textContent = `${nPass} of ${rows.length} passed. P6, P7 and the R checks are from the last Python run (evals/results.csv) on the default settings.`;
+  renderLog();
+  window.__ERR_DONE__ = (window.__ERR_DONE__ || 0) + 1;
+}
+function renderLog() {
+  $('#qcount').textContent = qlog.length;
+  $('#qlog').innerHTML = qlog.slice(0, 40).map(x => `<p class="note" style="margin:8px 0 0"><b>${esc(x.label)}</b> · ${x.n} rows · ${x.ms.toFixed(1)} ms</p><pre>${esc(x.sql)}</pre>`).join('');
+}
+function fail(e) {
+  console.error(e);
+  $('#answer').innerHTML = `<span class="err">Something went wrong: ${esc(e && e.message || e)}</span>`;
+}
+function parseCsv(text) {
+  const rows = [], row = [];
+  let cell = '', q = false;
+  const push = () => { row.push(cell); cell = ''; };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') push();
+    else if (ch === '\n') { push(); rows.push(row.splice(0)); }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || row.length) { push(); rows.push(row.splice(0)); }
+  const [cols, ...body] = rows;
+  return body.filter(r => r.length === cols.length).map(r => Object.fromEntries(cols.map((c, i) => [c, r[i]])));
+}
+/* ---------- start ---------- */
+async function main() {
+  DB = await loadDuck();
+  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('could not load ' + f); return r.text(); };
+  const [room, ck, py, ...csvs] = await Promise.all([get('review/room.sql'), get('evals/checks.sql'), get('evals/results.csv').catch(() => ''), ...FILES.map(f => get(f[1]))]);
+  ROOM = splitNamed(room); CHECKS = splitNamed(ck);
+  $('#sqlSrc').textContent = room;
+  PYRESULTS = py ? parseCsv(py) : [];
+  for (let i = 0; i < FILES.length; i++) {
+    const [table, path] = FILES[i], name = path.split('/').pop();
+    await DB.register(name, csvs[i]);
+    await q('load ' + path, `CREATE OR REPLACE TABLE ${table} AS SELECT * FROM read_csv_auto('${name}')`);
+  }
+  for (const c of await q('make every number setting a decimal', `SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'g'`))
+    if (!TEXT_KEYS.includes(c.column_name) && c.data_type !== 'DOUBLE') await q('make every number setting a decimal', `ALTER TABLE g ALTER ${c.column_name} TYPE DOUBLE`);
+  VERSIONS = await q('the versions', 'SELECT version, label FROM versions ORDER BY version');
+  const opts = VERSIONS.map(v => `<option value="${esc(v.version)}">${esc(v.version)}: ${esc(v.label)}</option>`).join('');
+  $('#baseline').innerHTML = opts; $('#candidate').innerHTML = opts;
+  DEFAULTS = (await q('read the defaults', 'SELECT * FROM g'))[0];
+  writeControls(DEFAULTS);
+  const n = (await q('count', 'SELECT count(DISTINCT qid) AS qs, count(*) AS a, (SELECT count(*) FROM human) AS h FROM answers'))[0];
+  $('#badge').innerHTML = `DuckDB <b>${esc(DB.version || '')}</b> in your browser · <b>${n.qs}</b> golden questions · <b>${n.a}</b> answers · <b>${n.h}</b> people's reviews`;
+  $$('#controls input, #controls select').forEach(el => el.addEventListener(el.type === 'range' ? 'input' : 'change', schedule));
+  $('#reset').addEventListener('click', () => { writeControls(DEFAULTS); schedule(); });
+  $$('[data-cand]').forEach(b => b.addEventListener('click', () => { $('#candidate').value = b.dataset.cand; schedule(); }));
+  $('#memoBox').addEventListener('toggle', () => { if ($('#memoBox').open) { renderMemo(); window.__ERR_DONE__ = (window.__ERR_DONE__ || 0) + 1; } });
+  $('#runEvals').addEventListener('click', () => { busy = busy.then(runEvals).catch(fail); });
+  await refresh();
+  window.__ERR_READY__ = true;
+}
+main().catch(fail);
+</script>
+</body>
+</html>

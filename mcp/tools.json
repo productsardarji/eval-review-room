@@ -1,0 +1,60 @@
+{
+  "status": "proposed, not built",
+  "tools": [
+    {
+      "name": "list_eval_runs",
+      "caller": "anyone",
+      "description": "List eval runs with their versions, golden set size and how many answers people reviewed.",
+      "input_schema": {"type": "object", "properties": {"limit": {"type": "integer", "default": 20}}},
+      "output": "[{run_id, versions, golden_questions, human_reviewed, created_at}]"
+    },
+    {
+      "name": "get_scorecard",
+      "caller": "anyone",
+      "description": "Scorecard and gate results for a candidate against the live version. Same SQL as review/room.sql.",
+      "input_schema": {"type": "object", "required": ["candidate"],
+                       "properties": {"run_id": {"type": "string"}, "candidate": {"type": "string"},
+                                      "baseline": {"type": "string", "default": "A"}}},
+      "output": "{scorecard, gates, verdict, monthly}"
+    },
+    {
+      "name": "get_disagreements",
+      "caller": "anyone",
+      "description": "Answers where the AI judge and people disagree, with the question, both answers, the judge's reason and the people's issue tag.",
+      "input_schema": {"type": "object", "required": ["candidate"],
+                       "properties": {"run_id": {"type": "string"}, "candidate": {"type": "string"},
+                                      "category": {"type": "string"}, "kind": {"type": "string",
+                                      "enum": ["judge_passed_people_failed", "judge_failed_people_passed"]}}},
+      "output": "[{qid, category, risk, kind, answer, judge_reason, human_issue}]"
+    },
+    {
+      "name": "explain_gate",
+      "caller": "anyone",
+      "description": "What a gate measures, its current limit, who owns the limit and whether it is hard.",
+      "input_schema": {"type": "object", "required": ["gate"], "properties": {"gate": {"type": "string", "pattern": "^G\\d+$"}}},
+      "output": "{gate, measure, limit, owner, hard, why}"
+    },
+    {
+      "name": "submit_human_review",
+      "caller": "signed-in person only; refused for model callers",
+      "description": "Record one reviewer's grade on one answer.",
+      "input_schema": {"type": "object", "required": ["run_id", "version", "qid", "pass"],
+                       "properties": {"run_id": {"type": "string"}, "version": {"type": "string"}, "qid": {"type": "string"},
+                                      "pass": {"type": "boolean"},
+                                      "issue": {"type": "string", "enum": ["missing_fact", "wrong_fact", "promise", "safety_miss",
+                                                "should_decline", "wrong_decline", "tone", "too_long", "other"]}}},
+      "output": "{review_id}"
+    },
+    {
+      "name": "record_decision",
+      "caller": "signed-in person only; refused for model callers",
+      "description": "Record the ship or no-ship call. Needs both a PM and an engineer.",
+      "input_schema": {"type": "object", "required": ["run_id", "candidate", "decision", "pm", "engineer", "reason"],
+                       "properties": {"run_id": {"type": "string"}, "candidate": {"type": "string"},
+                                      "decision": {"type": "string", "enum": ["ship", "dont_ship", "ship_to_share"]},
+                                      "pm": {"type": "string"}, "engineer": {"type": "string"}, "reason": {"type": "string"}}},
+      "output": "{decision_id}"
+    }
+  ],
+  "not_offered": ["edit a gate or its limit", "delete or re-run a result", "grade as a person", "show the answer key to the AI judge"]
+}

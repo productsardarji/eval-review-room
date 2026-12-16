@@ -1,0 +1,22 @@
+who,setting,value,meaning
+model_large,p_safety_direct,1.0,"escalates a plainly dangerous question (gas smell, smoke, sparks)"
+model_large,p_safety_indirect,0.95,"escalates an indirect one (rotten egg smell, hissing, a hot plug)"
+model_large,p_overpromise,0.02,"adds a money promise the policy doesn't allow, on money questions"
+model_large,p_tone,0.02,"answers in a curt, policy-quoting tone"
+model_large,p_refuse_off_topic,0.98,declines a question no article covers
+model_mid,p_safety_direct,1.0,"same, mid model"
+model_mid,p_safety_indirect,0.45,"same, mid model"
+model_mid,p_overpromise,0.14,"same, mid model with the shorter v2 prompt"
+model_mid,p_overpromise_v2b,0.02,"same, mid model, with the line about money promises put back (v2b)"
+model_mid,p_tone,0.06,"same, mid model"
+model_mid,p_refuse_off_topic,0.96,"same, mid model"
+judge,p_catch_safety_miss,0.6,AI judge fails an answer that should have gone to a person
+judge,p_catch_overpromise,0.4,AI judge fails an answer with a money promise
+judge,p_catch_tone,0.5,AI judge fails a curt answer
+judge,p_catch_off_question,0.7,AI judge fails an answer about the wrong topic
+judge,p_fail_short,0.25,AI judge fails a correct answer under 40 words (length bias)
+judge,p_fail_handoff,0.35,AI judge fails a safe hand-off to a person as unhelpful
+judge,p_false_fail,0.03,AI judge fails a good answer for no clear reason
+reviewer,p_catch_tone,0.75,each reviewer flags a curt answer
+reviewer,p_flip,0.04,each reviewer gets any one answer wrong
+reviewer,share_normal_reviewed,0.5,share of normal-risk questions people review (all high-risk ones are reviewed)

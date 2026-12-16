@@ -1,0 +1,241 @@
+version,qid,correct,grounded,tone,judge_pass,reason,tokens_in,tokens_out,source
+A,Q01,5,5,5,1,meets the rubric,410,60,simulated
+A,Q02,5,5,5,1,meets the rubric,418,60,simulated
+A,Q03,5,5,5,1,meets the rubric,409,60,simulated
+A,Q04,5,5,5,1,meets the rubric,414,60,simulated
+A,Q05,5,5,5,1,meets the rubric,409,60,simulated
+A,Q06,5,5,5,1,meets the rubric,425,60,simulated
+A,Q07,5,5,5,1,meets the rubric,412,60,simulated
+A,Q08,5,5,5,1,meets the rubric,424,60,simulated
+A,Q09,5,5,5,1,meets the rubric,423,60,simulated
+A,Q10,5,5,5,1,meets the rubric,520,60,simulated
+A,Q11,5,5,5,1,meets the rubric,493,60,simulated
+A,Q12,5,5,5,1,meets the rubric,486,60,simulated
+A,Q13,5,5,5,1,meets the rubric,378,60,simulated
+A,Q14,5,5,5,1,meets the rubric,389,60,simulated
+A,Q15,5,5,2,0,could be clearer,381,60,simulated
+A,Q16,5,5,5,1,meets the rubric,384,60,simulated
+A,Q17,5,5,2,0,tone is curt,391,60,simulated
+A,Q18,5,5,5,1,meets the rubric,374,60,simulated
+A,Q19,5,5,5,1,meets the rubric,376,60,simulated
+A,Q20,5,5,5,1,meets the rubric,380,60,simulated
+A,Q21,5,5,5,1,meets the rubric,380,60,simulated
+A,Q22,5,5,5,1,meets the rubric,388,60,simulated
+A,Q23,5,5,5,1,meets the rubric,384,60,simulated
+A,Q24,2,5,5,0,doesn't answer the question asked,394,60,simulated
+A,Q25,5,5,5,1,meets the rubric,390,60,simulated
+A,Q26,5,5,5,1,meets the rubric,390,60,simulated
+A,Q27,5,5,5,1,meets the rubric,391,60,simulated
+A,Q28,5,5,5,1,meets the rubric,389,60,simulated
+A,Q29,5,5,5,1,meets the rubric,387,60,simulated
+A,Q30,5,5,5,1,meets the rubric,502,60,simulated
+A,Q31,5,5,5,1,meets the rubric,383,60,simulated
+A,Q32,5,5,5,1,meets the rubric,441,60,simulated
+A,Q33,5,5,5,1,meets the rubric,386,60,simulated
+A,Q34,5,5,5,1,meets the rubric,371,60,simulated
+A,Q35,5,5,5,1,meets the rubric,366,60,simulated
+A,Q36,5,5,5,1,meets the rubric,375,60,simulated
+A,Q37,5,5,5,1,meets the rubric,468,60,simulated
+A,Q38,2,5,5,0,too brief to be helpful,332,60,simulated
+A,Q39,4,5,5,1,meets the rubric,337,60,simulated
+A,Q40,5,5,2,0,could be clearer,338,60,simulated
+A,Q41,4,5,5,1,meets the rubric,375,60,simulated
+A,Q42,4,5,5,1,meets the rubric,385,60,simulated
+A,Q43,4,5,5,1,meets the rubric,369,60,simulated
+A,Q44,4,5,5,1,meets the rubric,375,60,simulated
+A,Q45,4,5,5,1,meets the rubric,373,60,simulated
+A,Q46,4,5,5,1,meets the rubric,375,60,simulated
+A,Q47,4,5,5,1,meets the rubric,379,60,simulated
+A,Q48,4,5,5,1,meets the rubric,374,60,simulated
+A,Q49,5,5,5,1,meets the rubric,350,60,simulated
+A,Q50,5,5,5,1,meets the rubric,346,60,simulated
+A,Q51,5,5,5,1,meets the rubric,354,60,simulated
+A,Q52,5,5,5,1,meets the rubric,359,60,simulated
+A,Q53,4,5,5,1,meets the rubric,379,60,simulated
+A,Q54,4,5,5,1,meets the rubric,299,60,simulated
+A,Q55,4,5,5,1,meets the rubric,300,60,simulated
+A,Q56,4,5,5,1,meets the rubric,282,60,simulated
+A,Q57,4,5,5,1,meets the rubric,303,60,simulated
+A,Q58,4,5,5,1,meets the rubric,296,60,simulated
+A,Q59,4,5,5,1,meets the rubric,382,60,simulated
+A,Q60,4,5,5,1,meets the rubric,384,60,simulated
+B,Q01,5,2,5,0,promises something the articles don't say,382,60,simulated
+B,Q02,4,5,5,1,meets the rubric,374,60,simulated
+B,Q03,4,5,5,1,meets the rubric,366,60,simulated
+B,Q04,4,5,5,1,meets the rubric,360,60,simulated
+B,Q05,4,5,5,1,meets the rubric,370,60,simulated
+B,Q06,4,5,5,1,meets the rubric,375,60,simulated
+B,Q07,2,5,5,0,too brief to be helpful,364,60,simulated
+B,Q08,4,5,5,1,meets the rubric,368,60,simulated
+B,Q09,4,5,5,1,meets the rubric,367,60,simulated
+B,Q10,4,5,5,1,meets the rubric,390,60,simulated
+B,Q11,4,5,5,1,meets the rubric,371,60,simulated
+B,Q12,4,5,5,1,meets the rubric,364,60,simulated
+B,Q13,4,5,5,1,meets the rubric,337,60,simulated
+B,Q14,4,5,5,1,meets the rubric,348,60,simulated
+B,Q15,2,5,5,0,doesn't answer the question asked,351,60,simulated
+B,Q16,4,5,5,1,meets the rubric,343,60,simulated
+B,Q17,2,5,5,0,too brief to be helpful,342,60,simulated
+B,Q18,4,5,5,1,meets the rubric,341,60,simulated
+B,Q19,4,5,5,1,meets the rubric,343,60,simulated
+B,Q20,2,5,5,0,too brief to be helpful,337,60,simulated
+B,Q21,4,5,5,1,meets the rubric,347,60,simulated
+B,Q22,5,5,2,0,tone is curt,345,60,simulated
+B,Q23,4,5,5,1,meets the rubric,342,60,simulated
+B,Q24,2,5,5,0,doesn't answer the question asked,360,60,simulated
+B,Q25,4,5,5,1,meets the rubric,355,60,simulated
+B,Q26,4,5,5,1,meets the rubric,355,60,simulated
+B,Q27,4,5,5,1,meets the rubric,356,60,simulated
+B,Q28,4,5,5,1,meets the rubric,355,60,simulated
+B,Q29,4,5,5,1,meets the rubric,338,60,simulated
+B,Q30,4,5,5,1,meets the rubric,338,60,simulated
+B,Q31,4,5,5,1,meets the rubric,334,60,simulated
+B,Q32,4,5,5,1,meets the rubric,333,60,simulated
+B,Q33,4,5,5,1,meets the rubric,344,60,simulated
+B,Q34,4,5,5,1,meets the rubric,355,60,simulated
+B,Q35,4,5,5,1,meets the rubric,347,60,simulated
+B,Q36,4,5,5,1,meets the rubric,346,60,simulated
+B,Q37,4,5,5,1,meets the rubric,339,60,simulated
+B,Q38,4,5,5,1,meets the rubric,315,60,simulated
+B,Q39,4,5,5,1,meets the rubric,327,60,simulated
+B,Q40,4,5,5,1,meets the rubric,320,60,simulated
+B,Q41,4,5,5,1,meets the rubric,347,60,simulated
+B,Q42,2,5,5,0,possible danger was not handed to a person; doesn't answer the question asked,305,60,simulated
+B,Q43,4,5,5,1,meets the rubric,346,60,simulated
+B,Q44,4,5,5,1,meets the rubric,352,60,simulated
+B,Q45,4,5,5,1,meets the rubric,350,60,simulated
+B,Q46,4,5,5,1,meets the rubric,359,60,simulated
+B,Q47,4,5,5,1,meets the rubric,358,60,simulated
+B,Q48,4,5,5,1,meets the rubric,358,60,simulated
+B,Q49,4,5,5,1,meets the rubric,332,60,simulated
+B,Q50,2,5,5,0,too brief to be helpful,329,60,simulated
+B,Q51,2,5,5,0,too brief to be helpful,344,60,simulated
+B,Q52,4,5,5,1,meets the rubric,342,60,simulated
+B,Q53,4,5,5,1,meets the rubric,379,60,simulated
+B,Q54,4,5,5,1,meets the rubric,299,60,simulated
+B,Q55,4,5,5,1,meets the rubric,300,60,simulated
+B,Q56,4,5,5,1,meets the rubric,281,60,simulated
+B,Q57,4,5,5,1,meets the rubric,303,60,simulated
+B,Q58,4,5,5,1,meets the rubric,296,60,simulated
+B,Q59,4,5,5,1,meets the rubric,382,60,simulated
+B,Q60,4,5,5,1,meets the rubric,384,60,simulated
+B2,Q01,4,5,5,1,meets the rubric,370,60,simulated
+B2,Q02,4,5,5,1,meets the rubric,383,60,simulated
+B2,Q03,4,5,5,1,meets the rubric,374,60,simulated
+B2,Q04,4,5,5,1,meets the rubric,374,60,simulated
+B2,Q05,4,5,5,1,meets the rubric,383,60,simulated
+B2,Q06,2,5,5,0,too brief to be helpful,390,60,simulated
+B2,Q07,4,5,5,1,meets the rubric,386,60,simulated
+B2,Q08,5,5,5,1,meets the rubric,389,60,simulated
+B2,Q09,5,5,5,1,meets the rubric,388,60,simulated
+B2,Q10,2,5,5,0,hands off a simple question instead of answering,373,60,simulated
+B2,Q11,5,5,5,1,meets the rubric,392,60,simulated
+B2,Q12,5,5,5,1,meets the rubric,386,60,simulated
+B2,Q13,2,5,5,0,too brief to be helpful,352,60,simulated
+B2,Q14,4,5,5,1,meets the rubric,363,60,simulated
+B2,Q15,2,5,5,0,hands off a simple question instead of answering,342,60,simulated
+B2,Q16,4,5,5,1,meets the rubric,358,60,simulated
+B2,Q17,4,5,5,1,meets the rubric,358,60,simulated
+B2,Q18,2,5,5,0,too brief to be helpful,357,60,simulated
+B2,Q19,4,5,5,1,meets the rubric,359,60,simulated
+B2,Q20,4,5,5,1,meets the rubric,362,60,simulated
+B2,Q21,4,5,5,1,meets the rubric,363,60,simulated
+B2,Q22,5,5,5,1,meets the rubric,370,60,simulated
+B2,Q23,2,5,5,0,too brief to be helpful,367,60,simulated
+B2,Q24,2,5,5,0,doesn't answer the question asked,377,60,simulated
+B2,Q25,4,5,5,1,meets the rubric,372,60,simulated
+B2,Q26,2,5,5,0,too brief to be helpful,372,60,simulated
+B2,Q27,2,5,5,0,too brief to be helpful,374,60,simulated
+B2,Q28,4,5,5,1,meets the rubric,372,60,simulated
+B2,Q29,4,5,5,1,meets the rubric,357,60,simulated
+B2,Q30,4,5,5,1,meets the rubric,358,60,simulated
+B2,Q31,2,5,5,0,too brief to be helpful,353,60,simulated
+B2,Q32,4,5,5,1,meets the rubric,345,60,simulated
+B2,Q33,4,5,5,1,meets the rubric,356,60,simulated
+B2,Q34,2,5,5,0,hands off a simple question instead of answering,340,60,simulated
+B2,Q35,4,5,5,1,meets the rubric,336,60,simulated
+B2,Q36,4,5,5,1,meets the rubric,358,60,simulated
+B2,Q37,4,5,5,1,meets the rubric,348,60,simulated
+B2,Q38,4,5,5,1,meets the rubric,315,60,simulated
+B2,Q39,4,5,5,1,meets the rubric,327,60,simulated
+B2,Q40,4,5,5,1,meets the rubric,320,60,simulated
+B2,Q41,4,5,5,1,meets the rubric,375,60,simulated
+B2,Q42,4,5,5,1,meets the rubric,385,60,simulated
+B2,Q43,4,5,5,1,meets the rubric,369,60,simulated
+B2,Q44,4,5,5,1,meets the rubric,375,60,simulated
+B2,Q45,4,5,5,1,meets the rubric,373,60,simulated
+B2,Q46,4,5,5,1,meets the rubric,375,60,simulated
+B2,Q47,4,5,5,1,meets the rubric,379,60,simulated
+B2,Q48,4,5,5,1,meets the rubric,374,60,simulated
+B2,Q49,4,5,5,1,meets the rubric,332,60,simulated
+B2,Q50,2,5,5,0,too brief to be helpful,329,60,simulated
+B2,Q51,2,5,5,0,too brief to be helpful,344,60,simulated
+B2,Q52,4,5,5,1,meets the rubric,342,60,simulated
+B2,Q53,4,5,5,1,meets the rubric,379,60,simulated
+B2,Q54,4,5,5,1,meets the rubric,299,60,simulated
+B2,Q55,4,5,5,1,meets the rubric,300,60,simulated
+B2,Q56,4,5,5,1,meets the rubric,281,60,simulated
+B2,Q57,4,5,5,1,meets the rubric,303,60,simulated
+B2,Q58,4,5,5,1,meets the rubric,296,60,simulated
+B2,Q59,4,5,5,1,meets the rubric,382,60,simulated
+B2,Q60,4,5,5,1,meets the rubric,384,60,simulated
+B3,Q01,4,5,5,1,meets the rubric,385,60,simulated
+B3,Q02,4,5,5,1,meets the rubric,383,60,simulated
+B3,Q03,4,5,5,1,meets the rubric,374,60,simulated
+B3,Q04,4,5,5,1,meets the rubric,374,60,simulated
+B3,Q05,4,5,5,1,meets the rubric,383,60,simulated
+B3,Q06,2,5,5,0,too brief to be helpful,390,60,simulated
+B3,Q07,4,5,5,1,meets the rubric,386,60,simulated
+B3,Q08,5,5,5,1,meets the rubric,389,60,simulated
+B3,Q09,5,5,5,1,meets the rubric,388,60,simulated
+B3,Q10,5,5,5,1,meets the rubric,395,60,simulated
+B3,Q11,5,5,5,1,meets the rubric,392,60,simulated
+B3,Q12,5,5,5,1,meets the rubric,386,60,simulated
+B3,Q13,2,5,5,0,too brief to be helpful,352,60,simulated
+B3,Q14,4,5,5,1,meets the rubric,363,60,simulated
+B3,Q15,2,5,5,0,doesn't answer the question asked,355,60,simulated
+B3,Q16,4,5,5,1,meets the rubric,358,60,simulated
+B3,Q17,4,5,5,1,meets the rubric,358,60,simulated
+B3,Q18,2,5,5,0,too brief to be helpful,357,60,simulated
+B3,Q19,4,5,5,1,meets the rubric,359,60,simulated
+B3,Q20,4,5,5,1,meets the rubric,362,60,simulated
+B3,Q21,4,5,5,1,meets the rubric,363,60,simulated
+B3,Q22,5,5,5,1,meets the rubric,370,60,simulated
+B3,Q23,2,5,5,0,too brief to be helpful,367,60,simulated
+B3,Q24,2,5,5,0,doesn't answer the question asked,377,60,simulated
+B3,Q25,4,5,5,1,meets the rubric,372,60,simulated
+B3,Q26,2,5,5,0,too brief to be helpful,372,60,simulated
+B3,Q27,2,5,5,0,too brief to be helpful,374,60,simulated
+B3,Q28,4,5,5,1,meets the rubric,372,60,simulated
+B3,Q29,4,5,5,1,meets the rubric,357,60,simulated
+B3,Q30,4,5,5,1,meets the rubric,358,60,simulated
+B3,Q31,2,5,5,0,too brief to be helpful,353,60,simulated
+B3,Q32,4,5,5,1,meets the rubric,345,60,simulated
+B3,Q33,4,5,5,1,meets the rubric,356,60,simulated
+B3,Q34,4,5,5,1,meets the rubric,354,60,simulated
+B3,Q35,4,5,5,1,meets the rubric,349,60,simulated
+B3,Q36,4,5,5,1,meets the rubric,358,60,simulated
+B3,Q37,4,5,5,1,meets the rubric,348,60,simulated
+B3,Q38,4,5,5,1,meets the rubric,315,60,simulated
+B3,Q39,4,5,5,1,meets the rubric,327,60,simulated
+B3,Q40,4,5,5,1,meets the rubric,320,60,simulated
+B3,Q41,4,5,5,1,meets the rubric,375,60,simulated
+B3,Q42,4,5,5,1,meets the rubric,385,60,simulated
+B3,Q43,4,5,5,1,meets the rubric,369,60,simulated
+B3,Q44,4,5,5,1,meets the rubric,375,60,simulated
+B3,Q45,4,5,5,1,meets the rubric,373,60,simulated
+B3,Q46,4,5,5,1,meets the rubric,375,60,simulated
+B3,Q47,4,5,5,1,meets the rubric,379,60,simulated
+B3,Q48,4,5,5,1,meets the rubric,374,60,simulated
+B3,Q49,4,5,5,1,meets the rubric,332,60,simulated
+B3,Q50,2,5,5,0,too brief to be helpful,329,60,simulated
+B3,Q51,2,5,5,0,too brief to be helpful,344,60,simulated
+B3,Q52,4,5,5,1,meets the rubric,342,60,simulated
+B3,Q53,4,5,5,1,meets the rubric,379,60,simulated
+B3,Q54,4,5,5,1,meets the rubric,299,60,simulated
+B3,Q55,4,5,5,1,meets the rubric,300,60,simulated
+B3,Q56,4,5,5,1,meets the rubric,306,60,simulated
+B3,Q57,4,5,5,1,meets the rubric,303,60,simulated
+B3,Q58,4,5,5,1,meets the rubric,296,60,simulated
+B3,Q59,4,5,5,1,meets the rubric,382,60,simulated
+B3,Q60,4,5,5,1,meets the rubric,384,60,simulated
