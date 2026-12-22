@@ -169,5 +169,74 @@ class TestRoomSQL(unittest.TestCase):
         self.assertAlmostEqual(k, 1.0)
 
 
+class TestV2(unittest.TestCase):
+    """The v2 split grade and the spot-check replay (room.sql Parts 2b and 9 to 12)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.con = room.connect()
+        cls.r = room.run(cls.con)
+
+    def grade(self, version, qid):
+        return self.con.execute("SELECT v2_ok, v2_reason, judge_called FROM v2_grade WHERE version = ? AND qid = ?",
+                                [version, qid]).fetchone()
+
+    def test_short_correct_answer_passes_in_v2(self):
+        # B3/Q06: the v1 judge failed it as "too brief"; people passed it; all required facts are there
+        ok, reason, called = self.grade("B3", "Q06")
+        self.assertTrue(ok)
+        self.assertTrue(called)
+
+    def test_missing_fact_fails_on_code_not_judge(self):
+        # B/Q04: the v1 judge passed it, people failed it for a missing fact
+        ok, reason, called = self.grade("B", "Q04")
+        self.assertFalse(ok)
+        self.assertEqual(reason, "missing a required fact (code)")
+        self.assertFalse(called, "no judge call when code already failed the answer")
+
+    def test_money_promise_fails_whatever_the_judge_says(self):
+        ok, reason, _ = self.grade("B", "Q34")
+        self.assertFalse(ok)
+        self.assertTrue(reason.startswith("money promise"))
+
+    def test_safe_handoff_passes_without_a_judge_call(self):
+        # B2/Q10: the promise check handed it to a person; v1's judge called that unhelpful
+        ok, _, called = self.grade("B2", "Q10")
+        self.assertTrue(ok)
+        self.assertFalse(called)
+
+    def test_tone_is_still_the_judges_call(self):
+        # the remaining weak spot: a curt answer the judge scored 5 for tone still passes v2
+        ok, _, called = self.grade("B3", "Q39")
+        self.assertTrue(ok)
+        self.assertTrue(called)
+
+    def test_tone_bar_is_a_setting(self):
+        c = room.connect(min_tone=6)
+        room.run(c)
+        n = c.execute("SELECT count(*) FROM v2_grade WHERE v2_ok AND judge_called").fetchone()[0]
+        self.assertEqual(n, 0, "with an impossible tone bar no model-written answer passes")
+
+    def test_first_release_has_no_spot_checks(self):
+        rows = [w for w in self.r["walk_trust"] if w["release_order"] == 1]
+        self.assertTrue(all(w["v1_reviews"] == w["v2_reviews"] for w in rows))
+
+    def test_spot_checks_save_hours_on_the_newest_release(self):
+        b3 = {r["version"]: r for r in self.r["release_table"]}["B3"]
+        self.assertLess(b3["v2_hours"], b3["v1_hours"])
+        self.assertEqual(b3["call_spot"], b3["call_full"])
+
+    def test_walk_step_is_safe_to_repeat(self):
+        before = self.con.execute("SELECT count(*) FROM walk_reviews").fetchone()[0]
+        sql = dict(room.statements())["walk_step"]
+        self.con.execute(sql)
+        self.assertEqual(self.con.execute("SELECT count(*) FROM walk_reviews").fetchone()[0], before)
+
+    def test_success_metrics_have_targets(self):
+        ids = {m["metric_id"] for m in self.r["success_metrics"]}
+        self.assertEqual(ids, {"M1", "S1", "S2", "S3", "G1", "G2", "G3", "G4"})
+        self.assertTrue(all(m["target_value"] is not None for m in self.r["success_metrics"]))
+
+
 if __name__ == "__main__":
     unittest.main()

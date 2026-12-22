@@ -9,6 +9,9 @@
 
 The judge never sees the golden answer key. People do (see review/rubric.md). That difference is
 on purpose: it is what the review room measures.
+
+v2 of the review room keeps this judge and its prompt as they are, but uses only its tone score. Facts,
+money promises, safety and declines are graded by code with the answer key (review/room.sql, Part 2b).
 """
 import json
 import os

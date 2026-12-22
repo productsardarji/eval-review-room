@@ -28,6 +28,8 @@ def memo(overrides):
     cost = r["review_cost"][0]
     failed = [g for g in r["gates"] if not g["pass"]]
     bar = room.connect(**overrides).execute("SELECT min_kappa FROM g").fetchone()[0]
+    gt = {(t["room"], t["slice"]): t for t in r["grader_trust_table"]}
+    rel = next((x for x in r["release_table"] if x["version"] == v["candidate"]), None)
 
     L = [f"# Ship decision: {v['candidate']} vs live {v['baseline']}", "",
          "*Sample data. Model answers, AI judge grades and people's grades are simulated; see the README, Limits.*", "",
@@ -61,13 +63,23 @@ def memo(overrides):
           f"- **Question by question:** people see the candidate {pts(people['diff'])} vs live "
           f"(95% range {pts(people['lo'])} to {pts(people['hi'])}, {people['wins']} better, {people['losses']} worse, "
           f"{people['ties']} same). The judge sees {pts(judge['diff'])}.",
+          f"- **The v2 split grade** (code with the answer key for facts, promises, safety and declines; the judge for "
+          f"tone only): kappa {gt[('v2', 'all')]['kappa']:.2f} with people across all releases"
+          + (f", {gt[('v2', v['candidate'])]['kappa']:.2f} on {v['candidate']} alone. With no people it would call "
+             f"**{rel['call_v2_alone']}**; with spot checks, **{rel['call_spot']}**"
+             + (" (the same as full review)." if rel["call_spot"] == rel["call_full"] else " (**not** the same as full review: turn spot checks off).")
+             if rel else "."),
           "", "## What this review cost", "",
-          f"AI judge: ${cost['judge_usd']:.2f}. People: {cost['human_grades']} grades, about {cost['human_hours']:.1f} hours, "
+          f"The whole round, all four versions: AI judge ${cost['judge_usd']:.2f}. People: {cost['human_grades']} grades, about {cost['human_hours']:.1f} hours, "
           f"${cost['human_usd']:,.0f}. People's time is the expensive part, which is why the judge is worth fixing.",
+          *([f"", f"With v2 spot checks, {v['candidate']} needs {rel['v2_reviews']} people-reviewed answers "
+             f"({rel['v2_hours']:.2f} hours) instead of {rel['v1_reviews']} ({rel['v1_hours']:.2f} hours), and "
+             f"${rel['v2_judge_usd']:.2f} of judge calls instead of ${rel['v1_judge_usd']:.2f}."] if rel else []),
           "", "## Before turning it on", "",
           "- Roll out to a share of traffic first and watch hand-off rate and money-promise flags daily.",
           "- Keep the safety rule and the promise check in code, whatever the prompt says.",
-          "- Fix the judge (length bias, hand-off dislike, missed promises) and re-check it against people before it gates anything alone.",
+          "- Don't let the AI judge gate anything alone. In v2 it grades tone only, and tone is where it still disagrees with "
+          "people: keep people on delivery, financing and order-change answers until that is fixed (ROADMAP.md, bet 1).",
           "", "Signed off by: PM ______  Engineer ______"]
     return "\n".join(L) + "\n"
 

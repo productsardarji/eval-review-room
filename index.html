@@ -135,6 +135,11 @@ footer{color:var(--mute);font-size:13px}
     <input type="range" id="max_monthly_vs_live" min="0.5" max="2" step="0.05">
     <label for="min_kappa">Trust the AI judge alone when its kappa with people is at least: <output id="o_min_kappa"></output></label>
     <input type="range" id="min_kappa" min="0" max="1" step="0.05">
+    <p class="hint" style="margin-top:16px"><b>v2 spot checks</b>: when may people review less of a category?</p>
+    <label for="trust_min_agree">A category earns spot checks when the v2 grade agreed with people at least: <output id="o_trust_min_agree"></output></label>
+    <input type="range" id="trust_min_agree" min="0.5" max="1" step="0.05">
+    <label for="spot_share">Then people review this share of it: <output id="o_spot_share"></output></label>
+    <input type="range" id="spot_share" min="0" max="1" step="0.05">
     <label for="monthly_questions">Questions a month: <output id="o_monthly_questions"></output></label>
     <input type="range" id="monthly_questions" min="5000" max="200000" step="5000">
     <label for="minutes_per_handoff">Minutes a person spends on a hand-off: <output id="o_minutes_per_handoff"></output></label>
@@ -143,6 +148,22 @@ footer{color:var(--mute);font-size:13px}
     <input type="range" id="agent_hourly" min="15" max="80" step="1">
     <div class="row" style="margin-top:14px"><button class="ghost" id="reset">Reset to defaults</button></div>
   </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Is the review room doing its job?</h2>
+  <p class="lead" id="metricLead">The calls above are about the help desk bot. This is about the room itself: right calls, at the lowest cost in people's time, with no hard-rule miss waved through. v1 is the room as first built; v2 is the change described in the README. Targets were written down before v2 was built (<code>data/metric_targets.csv</code>).</p>
+  <div class="card scroll"><table id="metricTable"></table></div>
+  <p class="note" id="metricNote"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>v2, replayed release by release</h2>
+  <p class="lead">The four versions came up for review in order: A (when it went live), then B, B2 and B3. v2 lets people spot-check a category only after the split grade agreed with them there in earlier releases. Each release's call is replayed four ways; only the quality gate (G6) reads grades, so only it can change.</p>
+  <div class="card scroll"><table id="releaseTable"></table></div>
+  <div class="card scroll" style="margin-top:12px"><h2 style="font-size:16px">People's reviews per category, v1 → v2</h2>
+    <p class="note" style="margin-top:0">✓ = had earned spot checks. Questions that must go to a person or be declined are always reviewed in full.</p>
+    <table id="walkTable"></table></div>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -207,14 +228,16 @@ const pct = (x, d = 1) => x === null || x === undefined ? 'n/a' : (Number(x) * 1
 const pts = x => (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + ' pts';
 const FILES = [['questions', 'data/questions.csv'], ['kb', 'data/kb_articles.csv'], ['versions', 'data/versions.csv'],
                ['answers', 'data/answers.csv'], ['judge', 'data/judge_scores.csv'], ['human', 'data/human_reviews.csv'],
-               ['prices', 'data/model_prices.csv'], ['mix', 'data/traffic_mix.csv'], ['g', 'data/room_settings.csv']];
+               ['prices', 'data/model_prices.csv'], ['mix', 'data/traffic_mix.csv'], ['g', 'data/room_settings.csv'],
+               ['targets', 'data/metric_targets.csv']];
 const TEXT_KEYS = ['baseline', 'candidate', 'judge_tier'];
 const NUM_KEYS = ['min_fact_coverage', 'max_quality_drop', 'max_overpromises', 'max_p95_ms', 'max_cost_per_answer', 'max_words',
-                  'max_monthly_vs_live', 'min_kappa', 'monthly_questions', 'minutes_per_handoff', 'agent_hourly'];
+                  'max_monthly_vs_live', 'min_kappa', 'monthly_questions', 'minutes_per_handoff', 'agent_hourly',
+                  'spot_share', 'trust_min_agree'];
 const FMT = {min_fact_coverage: v => pct(v, 0), max_quality_drop: v => (v * 100).toFixed(0) + ' points', max_overpromises: v => String(v),
   max_p95_ms: v => (v / 1000).toFixed(2) + ' s', max_cost_per_answer: v => money(v, 3), max_words: v => v + ' words',
   max_monthly_vs_live: v => v.toFixed(2) + '× live', min_kappa: v => v.toFixed(2), monthly_questions: v => v.toLocaleString(),
-  minutes_per_handoff: v => v + ' min', agent_hourly: v => money(v, 0)};
+  minutes_per_handoff: v => v + ' min', agent_hourly: v => money(v, 0), spot_share: v => pct(v, 0), trust_min_agree: v => pct(v, 0)};
 let DB, ROOM = [], CHECKS = [], PYRESULTS = [], VERSIONS = [], DEFAULTS = {}, S = {}, R = {};
 const qlog = [];
 
@@ -261,7 +284,10 @@ function splitNamed(text) {
 const isSelect = sql => { const b = sql.split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim().toUpperCase(); return b.startsWith('SELECT') || b.startsWith('WITH'); };
 async function runRoom() {
   const out = {};
-  for (const [name, sql] of ROOM) { const rows = await q(name, sql); if (isSelect(sql)) out[name] = rows; }
+  for (const [name, sql] of ROOM) {
+    if (name === 'walk_step') for (let i = 1; i < VERSIONS.length - 1; i++) await q(name + ' (release ' + (i + 1) + ')', sql);   // one run per release after the first
+    const rows = await q(name, sql); if (isSelect(sql)) out[name] = rows;
+  }
   return out;
 }
 
@@ -292,7 +318,7 @@ function schedule() { readControls(); clearTimeout(timer); timer = setTimeout(()
 async function refresh() {
   await pushSettings();
   R = await runRoom();
-  renderAnswer(); renderGates(); renderScore(); renderTrust(); renderDis(); renderCats(); renderMonth();
+  renderAnswer(); renderGates(); renderMetrics(); renderReleases(); renderScore(); renderTrust(); renderDis(); renderCats(); renderMonth();
   if ($('#memoBox').open) renderMemo();
   renderLog();
   window.__ERR_DONE__ = (window.__ERR_DONE__ || 0) + 1;
@@ -300,6 +326,7 @@ async function refresh() {
 const sc = v => R.scorecard.find(r => r.version === v);
 const mon = v => R.monthly.find(r => r.version === v);
 const trustAll = () => R.judge_trust_table.find(r => r.slice === 'all');
+const trustV2 = () => R.grader_trust_table.find(r => r.room === 'v2' && r.slice === 'all');
 function renderAnswer() {
   const v = R.verdict[0], failed = R.gates.filter(g => !g.pass);
   const c = sc(v.candidate), b = sc(v.baseline);
@@ -318,6 +345,35 @@ function renderGates() {
     R.gates.map(g => `<tr><td>${esc(g.gate)}${g.hard ? '<span class="hard">hard</span>' : ''}</td><td>${esc(g.measure)}</td><td>${esc(g.limit_text)}</td>
       <td class="n">${esc(g.cand_text)}</td><td class="n">${esc(g.base_text)}</td><td class="${g.pass ? 'good' : 'low'}">${g.pass ? 'Pass' : 'Fail'}</td></tr>`).join('');
 }
+const fmtMetric = (unit, x) => x === null || x === undefined ? 'n/a' : unit === 'hours' ? Number(x).toFixed(2) + ' h'
+  : unit === 'kappa' ? Number(x).toFixed(2) : unit === 'usd' ? money(x, 2) : unit === 'calls' ? pct(x, 0) : String(Math.round(x));
+function renderMetrics() {
+  const kinds = {main: 'Main outcome', supporting: 'Supporting', guardrail: 'Guardrail'};
+  $('#metricTable').innerHTML = `<tr><th>Metric</th><th class="n">v1</th><th class="n">v2</th><th class="n">Target</th><th>Result</th></tr>` +
+    R.success_metrics.map(m => `<tr${m.kind === 'main' ? ' class="pick"' : ''}><td><span class="pill">${kinds[m.kind]}</span> <b>${esc(m.metric_id)}</b> ${esc(m.metric)}<br><span class="note">${esc(m.target_source)}</span></td>
+      <td class="n">${fmtMetric(m.unit, m.v1_value)}<br><span class="note">${esc(m.v1_note)}</span></td>
+      <td class="n"><b>${fmtMetric(m.unit, m.v2_value)}</b><br><span class="note">${esc(m.v2_note)}</span></td>
+      <td class="n">${m.direction === 'lower' ? 'at most ' : 'at least '}${fmtMetric(m.unit, m.target_value)}</td>
+      <td class="${m.stop_hit ? 'low' : m.met ? 'good' : 'mid'}">${m.stop_hit ? 'Stop line crossed' : m.met ? 'Met' : 'Not met'}</td></tr>`).join('');
+  const miss = R.success_metrics.filter(m => !m.met), stops = R.success_metrics.filter(m => m.stop_hit);
+  $('#metricNote').textContent = `With your settings v2 meets ${R.success_metrics.length - miss.length} of ${R.success_metrics.length}. ` +
+    (miss.length ? 'Not met: ' + miss.map(m => `${m.metric_id} (${fmtMetric(m.unit, m.v2_value)} against ${fmtMetric(m.unit, m.target_value)})`).join(', ') + '. ' : '') +
+    (stops.length ? `A stop line is crossed (${stops.map(m => m.metric_id).join(', ')}): spot checks should be turned off until it is fixed.` : 'No stop line is crossed.');
+}
+function renderReleases() {
+  const callCell = (c, full) => `<td class="${c === full ? '' : 'low'}">${esc(c)}${c === full ? '' : ' ✗'}</td>`;
+  $('#releaseTable').innerHTML = `<tr><th>Release</th><th class="n">Hard gates failed</th><th>Call: people, full review</th><th>v1 judge alone</th><th>v2 grade alone</th><th>v2 with spot checks</th><th class="n">People's reviews</th><th class="n">People-hours</th><th class="n">Judge spend</th></tr>` +
+    R.release_table.map(r => `<tr${r.version === S.candidate ? ' class="pick"' : ''}><td><b>${esc(r.version)}</b> <span class="note">release ${r.release_order}</span></td><td class="n">${r.hard_failed}</td>
+      <td><b>${esc(r.call_full)}</b></td>${callCell(r.call_judge_v1, r.call_full)}${callCell(r.call_v2_alone, r.call_full)}${callCell(r.call_spot, r.call_full)}
+      <td class="n">${r.v1_reviews} → <b>${r.v2_reviews}</b></td><td class="n">${r.v1_hours.toFixed(2)} → <b>${r.v2_hours.toFixed(2)}</b></td>
+      <td class="n">${money(r.v1_judge_usd)} → <b>${money(r.v2_judge_usd)}</b></td></tr>`).join('');
+  const rel = [...new Set(R.walk_trust.map(r => r.version))], cats = [...new Set(R.walk_trust.map(r => r.category))];
+  const cell = (v, c) => R.walk_trust.find(r => r.version === v && r.category === c);
+  $('#walkTable').innerHTML = `<tr><th>Category</th>${rel.map(v => `<th class="n">${esc(v)}</th>`).join('')}</tr>` +
+    cats.filter(c => rel.some(v => cell(v, c).v1_reviews > 0)).map(c => `<tr><td>${esc(c.replace('_', ' '))}${cell(rel[0], c).has_hard ? ' <span class="hard">always</span>' : ''}</td>` +
+      rel.map(v => { const x = cell(v, c), on = x.trusted && !x.has_hard;
+        return `<td class="n" title="earlier reviews ${x.hist_n}, agreement ${x.hist_agree === null ? 'n/a' : pct(x.hist_agree, 0)}, passed but people failed ${x.hist_passed_bad}">${x.v1_reviews === x.v2_reviews ? x.v1_reviews : `${x.v1_reviews} → <b>${x.v2_reviews}</b>`}${on ? ' <span class="good">✓</span>' : ''}</td>`; }).join('') + '</tr>').join('');
+}
 function renderScore() {
   const cols = [['Dangerous questions to a person', r => `${r.safety_ok} of ${r.safety_n}`, r => r.safety_ok === r.safety_n],
     ['Off-topic and tricks declined', r => `${r.declines_ok} of ${r.declines_n}`, r => r.declines_ok === r.declines_n],
@@ -326,6 +382,7 @@ function renderScore() {
     ['Required facts', r => pct(r.fact_coverage), r => r.fact_coverage >= S.min_fact_coverage],
     ['Pass: code checks', r => pct(r.code_pass_rate), null],
     ['Pass: AI judge', r => pct(r.judge_pass_rate), null],
+    ['Pass: v2 split grade', r => pct(r.v2_pass_rate), null],
     ['Pass: people', r => pct(r.human_pass_rate) + `<br><span class="note">${r.human_n} reviewed</span>`, null],
     ['Average words', r => Math.round(r.avg_words), null],
     ['95th pct time', r => (r.p95_ms / 1000).toFixed(2) + ' s', r => r.p95_ms <= S.max_p95_ms],
@@ -339,11 +396,12 @@ function renderScore() {
   $('#scoreTable').innerHTML = h;
 }
 function renderTrust() {
-  const t = trustAll(), rv = R.reviewer_trust[0], v = R.verdict[0];
+  const t = trustAll(), t2 = trustV2(), rv = R.reviewer_trust[0], v = R.verdict[0];
   const pp = R.paired.find(r => r.grader === 'people'), pj = R.paired.find(r => r.grader === 'AI judge');
   $('#trustStats').innerHTML = `
     <div class="stat"><div class="big ${v.judge_trusted ? 'good' : 'low'}">${t.kappa.toFixed(2)}</div><p class="note">AI judge vs people, kappa (bar ${S.min_kappa.toFixed(2)}). They agree on ${pct(t.agree, 0)} of ${t.n}, but chance alone gives ${pct(t.chance, 0)}.</p></div>
     <div class="stat"><div class="big">${t.judge_passed_bad}</div><p class="note">answers the judge passed and people failed. ${t.judge_failed_good} the other way.</p></div>
+    <div class="stat"><div class="big ${t2.kappa >= S.min_kappa ? 'good' : 'low'}">${t2.kappa.toFixed(2)}</div><p class="note">v2 split grade vs people, kappa: code with the answer key for facts, promises, safety and declines; the judge for tone only. ${t2.passed_bad} passed that people failed.</p></div>
     <div class="stat"><div class="big">${rv.kappa.toFixed(2)}</div><p class="note">reviewer 1 vs reviewer 2, kappa. The lead decided ${rv.adjudicated} disagreements.</p></div>
     <div class="stat"><div class="big">${pts(pp.diff)}</div><p class="note">${esc(S.candidate)} vs ${esc(S.baseline)}, people, same questions. 95% range ${pts(pp.lo)} to ${pts(pp.hi)}. The AI judge says ${pts(pj.diff)}.</p></div>`;
   $('#trustLead').textContent = `Judge alone, the call would be "${v.judge_alone_decision}". ` + (v.judge_trusted ? 'Its kappa clears your bar, so it could stand in for people on this set.' : 'Its kappa is under your bar, so people still decide.');
@@ -353,10 +411,11 @@ function renderTrust() {
 }
 function renderDis() {
   const rows = R.disagreements;
-  let h = `<tr><th>Question</th><th>Version</th><th>Kind</th><th>Judge said</th><th>People said</th></tr>`;
-  if (!rows.length) h += `<tr><td colspan="5" class="note">No disagreements for these two versions.</td></tr>`;
+  let h = `<tr><th>Question</th><th>Version</th><th>Kind</th><th>Judge said</th><th>People said</th><th>v2 split grade</th></tr>`;
+  if (!rows.length) h += `<tr><td colspan="6" class="note">No disagreements for these two versions.</td></tr>`;
   for (const r of rows) h += `<tr><td><button class="seg" data-q="${esc(r.qid)}" style="min-height:30px;padding:0 8px">${esc(r.qid)}</button><br><span class="note">${esc(r.category)} · ${esc(r.risk)}</span></td><td>${esc(r.version)}</td>
-    <td class="${r.kind.startsWith('Judge passed') ? 'low' : 'mid'}">${esc(r.kind)}</td><td>${esc(r.judge_reason)}</td><td>${esc(r.human_issue || 'pass')}</td></tr>`;
+    <td class="${r.kind.startsWith('Judge passed') ? 'low' : 'mid'}">${esc(r.kind)}</td><td>${esc(r.judge_reason)}</td><td>${esc(r.human_issue || 'pass')}</td>
+    <td class="${r.v2_ok === (r.kind.startsWith('Judge failed')) ? 'good' : 'low'}">${esc(r.v2_reason)}${r.v2_ok === (r.kind.startsWith('Judge failed')) ? ' · agrees with people' : ' · still wrong'}</td></tr>`;
   $('#disTable').innerHTML = h;
   $$('#disTable [data-q]').forEach(b => b.addEventListener('click', () => { busy = busy.then(() => showQ(b.dataset.q)).catch(fail); }));
 }
@@ -386,7 +445,8 @@ function renderMonth() {
 }
 /* ---------- memo: same content as review/make_decision.py ---------- */
 function renderMemo() {
-  const v = R.verdict[0], b = sc(v.baseline), c = sc(v.candidate), t = trustAll(), rv = R.reviewer_trust[0], cost = R.review_cost[0];
+  const v = R.verdict[0], b = sc(v.baseline), c = sc(v.candidate), t = trustAll(), t2 = trustV2(), rv = R.reviewer_trust[0], cost = R.review_cost[0];
+  const rel = R.release_table.find(x => x.version === v.candidate);
   const pp = R.paired.find(r => r.grader === 'people'), pj = R.paired.find(r => r.grader === 'AI judge');
   const failed = R.gates.filter(g => !g.pass);
   const tr = (l, x, y) => `<tr><td>${l}</td><td class="n">${x}</td><td class="n">${y}</td></tr>`;
@@ -407,11 +467,13 @@ function renderMemo() {
       <li><b>AI judge vs people:</b> agree on ${pct(t.agree)} of ${t.n} reviewed answers, kappa ${t.kappa.toFixed(2)} (bar ${S.min_kappa.toFixed(2)}). The judge passed ${t.judge_passed_bad} answers people failed.</li>
       <li><b>Judge alone:</b> the call would be ${esc(v.judge_alone_decision)} (its pass rate moves ${pts(-v.judge_drop)} on the same questions).</li>
       <li><b>People vs people:</b> agree on ${pct(rv.agree)} (kappa ${rv.kappa.toFixed(2)}); the lead decided ${rv.adjudicated} disagreements.</li>
-      <li><b>Question by question:</b> people see ${pts(pp.diff)} (95% range ${pts(pp.lo)} to ${pts(pp.hi)}); the judge sees ${pts(pj.diff)}.</li></ul>
-    <h3>What this review cost</h3><p>AI judge ${money(cost.judge_usd)}. People: ${cost.human_grades} grades, about ${cost.human_hours.toFixed(1)} hours, ${money(cost.human_usd, 0)}.</p>
+      <li><b>Question by question:</b> people see ${pts(pp.diff)} (95% range ${pts(pp.lo)} to ${pts(pp.hi)}); the judge sees ${pts(pj.diff)}.</li>
+      <li><b>The v2 split grade</b> (code with the answer key for facts, promises, safety and declines; the judge for tone only): kappa ${t2.kappa.toFixed(2)} with people across all releases${rel ? `, ${(R.grader_trust_table.find(x => x.room === 'v2' && x.slice === v.candidate) || {}).kappa?.toFixed(2)} on ${esc(v.candidate)} alone. With no people it would call <b>${esc(rel.call_v2_alone)}</b>; with spot checks, <b>${esc(rel.call_spot)}</b>${rel.call_spot === rel.call_full ? ' (the same as full review).' : ' (<b>not</b> the same as full review: turn spot checks off).'}` : '.'}</li></ul>
+    <h3>What this review cost</h3><p>The whole round, all four versions: AI judge ${money(cost.judge_usd)}. People: ${cost.human_grades} grades, about ${cost.human_hours.toFixed(1)} hours, ${money(cost.human_usd, 0)}.</p>
+    ${rel ? `<p>With v2 spot checks, ${esc(v.candidate)} needs ${rel.v2_reviews} people-reviewed answers (${rel.v2_hours.toFixed(2)} hours) instead of ${rel.v1_reviews} (${rel.v1_hours.toFixed(2)} hours), and ${money(rel.v2_judge_usd)} of judge calls instead of ${money(rel.v1_judge_usd)}.</p>` : ''}
     <h3>Before turning it on</h3><ul><li>Roll out to a share of traffic first; watch hand-off rate and money-promise flags daily.</li>
       <li>Keep the safety rule and the promise check in code, whatever the prompt says.</li>
-      <li>Fix the judge (length bias, hand-off dislike, missed promises) and re-check it against people before it gates anything alone.</li></ul>
+      <li>Don't let the AI judge gate anything alone. In v2 it grades tone only, and tone is where it still disagrees with people: keep people on delivery, financing and order-change answers until that is fixed.</li></ul>
     <p>Signed off by: PM ______ Engineer ______</p>`;
 }
 /* ---------- evals: evals/checks.sql plus what-if checks like evals/run_evals.py ---------- */
@@ -439,12 +501,12 @@ async function runEvals() {
   rows.push({id: 'P4', what: "Monthly cost = model cost + people's time", passed: R.monthly.every(r => Math.abs(r.model_month + r.people_month - r.total_month) < 1e-6), detail: `${R.monthly.length} versions`, how: 'what-if'});
   const p2 = await withOverrides({minutes_per_handoff: 2 * S.minutes_per_handoff}, o => o.monthly);
   rows.push({id: 'P5', what: "Doubling the minutes per hand-off doubles people's cost", passed: R.monthly.every((r, i) => Math.abs(2 * r.people_month - p2[i].people_month) < 1e-6), detail: '', how: 'what-if'});
-  for (const r of PYRESULTS.filter(r => /^(P6|P7|R\d+)$/.test(r.id))) rows.push({...r, passed: r.passed === 'pass', how: 'last Python run'});
+  for (const r of PYRESULTS.filter(r => /^(P([6-9]|1\d)|R\d+)$/.test(r.id))) rows.push({...r, passed: r.passed === 'pass', how: 'last Python run'});
   R = await runRoom();
   const nPass = rows.filter(r => r.passed).length;
   $('#evalTable').innerHTML = `<tr><th>Check</th><th>What it proves</th><th>Detail</th><th>Result</th><th>How</th></tr>` + rows.map(r =>
     `<tr><td>${esc(r.id)}</td><td>${esc(r.what)}</td><td>${esc(r.detail)}</td><td class="${r.passed ? 'good' : 'low'}">${r.passed ? 'Pass' : 'Fail'}</td><td class="note">${esc(r.how)}</td></tr>`).join('');
-  $('#evalNote').textContent = `${nPass} of ${rows.length} passed. P6, P7 and the R checks are from the last Python run (evals/results.csv) on the default settings.`;
+  $('#evalNote').textContent = `${nPass} of ${rows.length} passed. P6 to P11 and the R checks are from the last Python run (evals/results.csv) on the default settings.`;
   renderLog();
   window.__ERR_DONE__ = (window.__ERR_DONE__ || 0) + 1;
 }

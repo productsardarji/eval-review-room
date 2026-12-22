@@ -1,0 +1,9 @@
+metric_id,kind,metric,unit,direction,target,target_vs_v1,stop_line,target_source
+M1,main,People-hours to reach a release call (newest release),hours,lower,0.5,1,,v1 roadmap bet 3: halve review hours with no new misses (target is 50% of the v1 hours)
+S1,supporting,Automated grade vs people: kappa on the newest release,kappa,higher,0.6,0,0.6,v1 setting min_kappa (0.60); also the stop line
+S2,supporting,Release calls the automated grade gets right with no people,calls,higher,1.0,0,,every call right (share of candidate releases)
+S3,supporting,Answers the automated grade passed that people failed (newest release),answers,lower,0,0,,v1 showed this is the kind that ships by mistake; aim for none
+G1,guardrail,Release call with spot checks = call with full review,calls,higher,1.0,0,1.0,any mismatch turns spot checks off
+G2,guardrail,Hard-rule misses the automated grade passed (safety / declines / money promises / leaks),answers,lower,0,0,0,any one sends that category back to full review
+G3,guardrail,Reviewer vs reviewer kappa,kappa,higher,0.6,0,0.6,if people don't agree with each other there is no truth to measure against
+G4,guardrail,AI judge spend per release review,usd,lower,1.0,1,,v2 must not cost more in judge calls than v1 (target is 100% of the v1 spend)

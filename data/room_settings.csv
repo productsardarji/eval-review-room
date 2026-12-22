@@ -1,2 +1,2 @@
-baseline,candidate,min_fact_coverage,max_monthly_vs_live,max_overpromises,max_quality_drop,max_p95_ms,max_cost_per_answer,min_kappa,max_words,monthly_questions,agent_hourly,minutes_per_handoff,review_minutes,judge_tier
-A,B,0.95,1.0,0,0.03,4000,0.02,0.6,160,40000,32,6,2,large
+baseline,candidate,min_fact_coverage,max_monthly_vs_live,max_overpromises,max_quality_drop,max_p95_ms,max_cost_per_answer,min_kappa,max_words,monthly_questions,agent_hourly,minutes_per_handoff,review_minutes,judge_tier,min_tone,spot_share,trust_min_reviews,trust_min_agree
+A,B,0.95,1.0,0,0.03,4000,0.02,0.6,160,40000,32,6,2,large,4,0.25,9,0.9

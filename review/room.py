@@ -17,7 +17,7 @@ SQL = os.path.join(ROOT, "review", "room.sql")
 TABLES = [("questions", "questions.csv"), ("kb", "kb_articles.csv"), ("versions", "versions.csv"),
           ("answers", "answers.csv"), ("judge", "judge_scores.csv"), ("human", "human_reviews.csv"),
           ("prices", "model_prices.csv"), ("mix", "traffic_mix.csv"),
-          ("g", "room_settings.csv")]
+          ("g", "room_settings.csv"), ("targets", "metric_targets.csv")]
 TEXT_SETTINGS = {"baseline", "candidate", "judge_tier"}
 
 
@@ -56,6 +56,9 @@ def run(con=None, **overrides):
     con = con or connect(**overrides)
     out = {}
     for name, sql in statements():
+        if name == "walk_step":          # one run per release after the first (see room.sql, Part 10)
+            for _ in range(con.execute("SELECT count(*) - 1 FROM versions").fetchone()[0] - 1):
+                con.execute(sql)
         cur = con.execute(sql)
         if is_select(sql):
             cols = [c[0] for c in cur.description]

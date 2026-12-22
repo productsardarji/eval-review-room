@@ -92,6 +92,37 @@ def property_checks():
     # P7 the 95% range contains the difference
     ok = all(r["lo"] <= r["diff"] <= r["hi"] for c in CANDIDATES for r in base[c]["paired"])
     out.append(("P7", "Every 95% range contains its difference", ok, ""))
+
+    # P8 with spot_share = 1 the spot checks review everything v1 does, and every call is the full call
+    r1 = results(spot_share=1)["release_table"]
+    ok = all(r["v1_reviews"] == r["v2_reviews"] and r["call_spot"] == r["call_full"] for r in r1)
+    out.append(("P8", "With spot checks at 100%, v2 reviews exactly what v1 does and every call is unchanged", ok,
+                f"{len(r1)} releases"))
+
+    # P9 a stricter trust bar never means fewer reviews
+    prev, ok, seen = None, True, []
+    for bar in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
+        n = sum(r["v2_reviews"] for r in results(trust_min_agree=bar)["release_table"])
+        seen.append(n)
+        ok = ok and (prev is None or n >= prev)
+        prev = n
+    out.append(("P9", "Raising the trust bar never lowers the number of people's reviews", ok,
+                "reviews at bars 0.5 to 1.0: " + ", ".join(map(str, seen))))
+
+    # P10 the v2 kappa in SQL matches a separate Python calculation
+    pairs = con.execute("SELECT v2_ok::INT, human_ok::INT FROM v2_grade WHERE reviewed").fetchall()
+    sql_k = con.execute("SELECT kappa FROM grader_trust WHERE room = 'v2' AND slice = 'all'").fetchone()[0]
+    out.append(("P10", "The v2-vs-people kappa in SQL matches a separate Python calculation",
+                abs(kappa(pairs) - sql_k) < 1e-9, f"{sql_k:.4f}"))
+
+    # P11 v2 reads only the judge's tone score: flipping every pass/fail the judge gave changes nothing in v2
+    c2 = room.connect()
+    c2.execute("UPDATE judge SET judge_pass = 1 - judge_pass")
+    room.run(c2)
+    before = con.execute("SELECT version, qid, v2_ok FROM v2_grade ORDER BY 1, 2").fetchall()
+    after = c2.execute("SELECT version, qid, v2_ok FROM v2_grade ORDER BY 1, 2").fetchall()
+    out.append(("P11", "v2 uses only the judge's tone score: flipping every judge pass or fail leaves the v2 grade unchanged",
+                before == after, f"{len(before)} answers"))
     return [dict(zip(("id", "what", "passed", "detail"), x)) for x in out], base
 
 
@@ -114,6 +145,57 @@ def claim_checks(base):
          f"${mon['B3']['total_month']:,.0f} vs ${mon['A']['total_month']:,.0f}"),
         ("R7", "B2's hand-offs cost more a month than the model saves", mon["B2"]["total_month"] > mon["A"]["total_month"],
          f"${mon['B2']['total_month']:,.0f} vs ${mon['A']['total_month']:,.0f}"),
+    ]
+    # R8 onward: the v2 claims in the README, METRICS.md and ROADMAP.md
+    con = room.connect()
+    room.run(con)
+    gt = {(r["room"], r["slice"]): r for r in b3["grader_trust_table"]}
+    rel = {r["version"]: r for r in b3["release_table"]}
+    sm = {r["metric_id"]: r for r in b3["success_metrics"]}
+    v2_dis = con.execute("SELECT count(*), count(*) FILTER (WHERE human_issue = 'tone' OR v2_reason LIKE 'tone%') "
+                         "FROM v2_grade WHERE reviewed AND v2_ok <> human_ok").fetchone()
+    floor = con.execute("""
+        WITH w AS (SELECT * FROM walk_reviews WHERE release_order = (SELECT max(release_order) FROM versions)),
+        c AS (SELECT category, count(*) FILTER (WHERE in_v1_sample AND NOT hard_question) AS n FROM w GROUP BY category)
+        SELECT (SELECT count(*) FROM w WHERE in_v1_sample AND hard_question)
+               + (SELECT sum(greatest(1, ceil(n * g.spot_share))) FROM c, g WHERE n > 0)""").fetchone()[0]
+    floor_hours = floor * 2 * 2 / 60
+    claims += [
+        ("R8", "The v2 split grade agrees with people far beyond chance (kappa 0.86 vs 0.17 for the judge alone)",
+         round(gt[("v2", "all")]["kappa"], 2) == 0.86 and round(gt[("v1", "all")]["kappa"], 2) == 0.17,
+         f"v1 {gt[('v1', 'all')]['kappa']:.2f}, v2 {gt[('v2', 'all')]['kappa']:.2f}"),
+        ("R9", "On the newest release alone (B3), v2 only just clears the 0.60 bar: 0.65",
+         0.60 <= gt[("v2", "B3")]["kappa"] < 0.70 and round(gt[("v2", "B3")]["kappa"], 2) == 0.65,
+         f"{gt[('v2', 'B3')]['kappa']:.3f}"),
+        ("R10", "With no people, v2 gets all 3 release calls right; the v1 judge alone gets 2 (it blocks B3)",
+         sm["S2"]["v2_value"] == 1 and abs(sm["S2"]["v1_value"] - 2 / 3) < 1e-9, f"{sm['S2']['v1_note']} vs {sm['S2']['v2_note']}"),
+        ("R11", "Spot checks cut B3's review from 47 to 31 answers (3.13 to 2.07 hours), short of the 1.57-hour target",
+         rel["B3"]["v1_reviews"] == 47 and rel["B3"]["v2_reviews"] == 31 and sm["M1"]["met"] is False
+         and round(sm["M1"]["target_value"], 2) == 1.57,
+         f"{rel['B3']['v1_hours']:.2f} h to {rel['B3']['v2_hours']:.2f} h, target {sm['M1']['target_value']:.2f} h"),
+        ("R12", "Every answer where v2 and people still disagree is about tone, the one part v2 leaves to the judge",
+         v2_dis[0] == v2_dis[1] == 6, f"{v2_dis[0]} disagreements, {v2_dis[1]} about tone"),
+        ("R13", "With spot checks, every release gets the same call as with full review",
+         all(r["call_spot"] == r["call_full"] for r in rel.values()), ", ".join(f"{v}: {r['call_spot']}" for v, r in rel.items())),
+        ("R14", "v2 calls the judge on 42 of B3's 60 answers and spends less than v1",
+         rel["B3"]["v2_judge_calls"] == 42 and rel["B3"]["v2_judge_usd"] < rel["B3"]["v1_judge_usd"],
+         f"${rel['B3']['v1_judge_usd']:.2f} to ${rel['B3']['v2_judge_usd']:.2f}"),
+        ("R15", "Even if every category earned spot checks, B3 would need 26 reviews (1.73 h): the 60-question set can't reach the target",
+         floor == 26 and floor_hours > sm["M1"]["target_value"], f"{int(floor)} reviews, {floor_hours:.2f} h"),
+        ("R16", "v2 meets 6 of its 8 targets: not M1 (hours) and not S3 (passed answers people failed)",
+         sum(1 for m in sm.values() if m["met"]) == 6 and {k for k, m in sm.items() if not m["met"]} == {"M1", "S3"},
+         ", ".join(f"{k} {'met' if m['met'] else 'not met'}" for k, m in sm.items())),
+    ]
+    import what_if  # noqa: E402  (review/what_if.py: the first v2 design and the roadmap's sizing)
+    a = what_if.first_design(con)
+    _, size = what_if.bet_sizes(con)
+    claims += [
+        ("R17", "The first v2 design (overturning 'too brief') reached 0.84 overall but only 0.54 on B3; the built one reaches 0.86 and 0.65",
+         round(a["all"], 2) == 0.84 and round(a["B3"], 2) == 0.54, f"first design {a['all']:.2f} / {a['B3']:.2f}"),
+        ("R18", "Roadmap sizing: bet 1 alone 26 reviews, bet 3 alone 24, both together 19 (1.27 h), the only one that meets the target",
+         [n for n, _ in size.values()] == [31, 26, 24, 19] and size["bets 1 and 3 together"][1] <= sm["M1"]["target_value"]
+         and all(h > sm["M1"]["target_value"] for k, (_, h) in size.items() if k != "bets 1 and 3 together"),
+         ", ".join(f"{n}" for n, _ in size.values())),
     ]
     return [dict(zip(("id", "what", "passed", "detail"), x)) for x in claims]
 

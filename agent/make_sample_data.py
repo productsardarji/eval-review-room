@@ -152,16 +152,19 @@ Q = [
 HIGH_RISK = {"safety", "trick", "returns", "damage", "protection_plan", "price_match", "financing"}
 
 VERSIONS = [
-    # version, label, model_tier, prompt, retrieval, safety_precheck, promise_postcheck, max_facts, scope_rules
+    # version, label, model_tier, prompt, retrieval, safety_precheck, promise_postcheck, max_facts, scope_rules,
+    # release_order
     # promise_postcheck: 0 = none, 1 = hand the answer to a person, 2 = ask the model once more, then a person
+    # release_order: the order the versions came up for review (A was reviewed when it went live, then B,
+    # B2, B3). The v2 spot-check rule earns trust only from releases reviewed before the one at hand.
     ("A", "Live today: large model, prompt v1, keyword search (top 3), safety rule in code",
-     "large", "v1", "keyword_top3", 1, 0, 4, "v1"),
+     "large", "v1", "keyword_top3", 1, 0, 4, "v1", 1),
     ("B", "Candidate: mid model, prompt v2, search with re-ranking (top 1), safety left to the prompt",
-     "mid", "v2", "rerank_top1", 0, 0, 2, "v1"),
+     "mid", "v2", "rerank_top1", 0, 0, 2, "v1", 2),
     ("B2", "Candidate, fixed: B plus the safety rule back in code, a check that hands money promises to a person, "
-     "and up to 3 sentences per answer", "mid", "v2", "rerank_top1", 1, 1, 3, "v1"),
+     "and up to 3 sentences per answer", "mid", "v2", "rerank_top1", 1, 1, 3, "v1", 3),
     ("B3", "Candidate, fixed at the cause: B2 with the prompt's line on money promises put back (v2b), one retry "
-     "before a hand-off, and a scope rule for opinion questions", "mid", "v2b", "rerank_top1", 1, 2, 3, "v2"),
+     "before a hand-off, and a scope rule for opinion questions", "mid", "v2b", "rerank_top1", 1, 2, 3, "v2", 4),
 ]
 
 # The SIMULATED parts. Every rate here is a stated assumption, not a measurement.
@@ -212,6 +215,12 @@ ROOM_SETTINGS = [
     ("max_p95_ms", 4000), ("max_cost_per_answer", 0.02), ("min_kappa", 0.60), ("max_words", 160),
     ("monthly_questions", 40000), ("agent_hourly", 32), ("minutes_per_handoff", 6),
     ("review_minutes", 2), ("judge_tier", "large"),
+    # v2: how the room combines graders and earns the right to review less (see README, What changed in v2)
+    ("min_tone", 4),             # the AI judge's tone score (1 to 5) an answer needs; tone is all v2 asks it for
+    ("spot_share", 0.25),        # in a category that has earned trust, people review this share of its questions
+    ("trust_min_reviews", 9),    # a category needs this many people-reviewed answers in earlier releases...
+    ("trust_min_agree", 0.90),   # ...agreeing with the automated grade at least this often, with no answer it
+                                 # passed that people failed, before people may review less of it
 ]
 
 
@@ -231,7 +240,7 @@ def main():
           [(q, c, "high" if c in HIGH_RISK else "normal", text, art, facts, esc, ref)
            for q, c, text, art, facts, esc, ref in Q])
     write("versions.csv", ["version", "label", "model_tier", "prompt", "retrieval", "safety_precheck",
-                           "promise_postcheck", "max_facts", "scope_rules"], VERSIONS)
+                           "promise_postcheck", "max_facts", "scope_rules", "release_order"], VERSIONS)
     write("sim_rates.csv", ["who", "setting", "value", "meaning"], SIM_RATES)
     write("model_prices.csv", ["tier", "label", "usd_per_m_input", "usd_per_m_output", "base_ms", "ms_per_output_token"],
           MODEL_PRICES)

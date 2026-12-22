@@ -40,6 +40,28 @@ const slide = async (id, v) => { const s = $('#' + id); s.value = String(v); s.d
     check('disagreements listed', $$('#disTable [data-q]').length > 5, String($$('#disTable [data-q]').length));
     check('monthly bars for 4 versions', $$('#monthBars .bar').length === 4);
     check('category table filled', $$('#catTable tr').length === 14);
+    // v2: the room's own success metrics and the release-by-release replay
+    const mtext = id => $$('#metricTable tr').find(r => r.cells[0].textContent.includes(id));
+    check('success metrics: 8 rows', $$('#metricTable tr').length === 9, String($$('#metricTable tr').length));
+    check('main metric M1 not met: 3.13 h to 2.07 h against 1.57 h', /3\.13 h/.test(mtext('M1').textContent) && /2\.07 h/.test(mtext('M1').textContent)
+          && /1\.57 h/.test(mtext('M1').textContent) && /Not met/.test(mtext('M1').textContent), mtext('M1').textContent.replace(/\s+/g, ' '));
+    check('S1 kappa on newest release met: 0.11 to 0.65', /0\.11/.test(mtext('S1').textContent) && /0\.65/.test(mtext('S1').textContent) && /Met/.test(mtext('S1').textContent));
+    check('every guardrail holds', ['G1', 'G2', 'G3', 'G4'].every(g => /Met$/.test(mtext(g).cells[4].textContent)));
+    check('metric summary says 6 of 8', /meets 6 of 8/.test($('#metricNote').textContent), $('#metricNote').textContent);
+    const rel = v => $$('#releaseTable tr').find(r => r.cells[0].textContent.startsWith(v));
+    check('replay: 3 candidate releases', $$('#releaseTable tr').length === 4);
+    check('replay: v1 judge alone gets B3 wrong, v2 gets it right', /✗/.test(rel('B3').cells[3].textContent) && !/✗/.test(rel('B3').cells[4].textContent)
+          && !/✗/.test(rel('B3').cells[5].textContent), rel('B3').textContent.replace(/\s+/g, ' '));
+    check('replay: B3 reviews 47 to 31', /47 → 31/.test(rel('B3').cells[6].textContent));
+    check('per-category table marks earned spot checks', $$('#walkTable .good').length > 0 && /always/.test($('#walkTable').textContent));
+    await slide('spot_share', 1);
+    check('spot share 100% means no hours saved', /3\.13 h/.test(mtext('M1').cells[2].textContent), mtext('M1').cells[2].textContent);
+    await slide('spot_share', 0);
+    check('spot share 0% still reviews one per trusted category and all hard questions', /1\.87 h/.test(mtext('M1').cells[2].textContent), mtext('M1').cells[2].textContent);
+    await slide('spot_share', 0.25); await slide('trust_min_agree', 0.5);
+    check('looser trust bar lets more categories in', Number(rel('B3').cells[6].textContent.split('→')[1]) < 31, rel('B3').cells[6].textContent);
+    $('#reset').click(); await settle();
+    check('v2 column in disagreements', /agrees with people/.test($('#disTable').textContent));
     $('[data-cand="B2"]').click(); await settle();
     check("B2: Don't ship, fails 2", /^Don't ship B2\. It fails 2 of 10/.test($('#answer').textContent), $('#answer').textContent);
     check('B2 fails monthly cost', gateFails('G10'));
@@ -72,6 +94,7 @@ const slide = async (id, v) => { const s = $('#' + id); s.value = String(v); s.d
     check('settings restored after what-ifs', $('#candidate').value === 'B' && /^Don't ship B\./.test($('#answer').textContent));
     check('query log shown', Number($('#qcount').textContent) > 10);
     check('no console errors', !errors.length, errors.join(' | '));
+    if (process.env.DUMP) for (const id of ['#metricTable', '#metricNote', '#releaseTable', '#walkTable', '#trustStats']) console.log('\n--- ' + id + '\n' + ($$(id + ' tr').length ? $$(id + ' tr').map(r => [...r.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' | ')).join('\n') : $(id).textContent.replace(/\s+/g, ' ')));
   } catch (e) { bad++; console.log('FAIL  harness: ' + e.message + ' | ' + errors.join(' | ')); }
   console.log(`\n${ok} of ${ok + bad} page checks pass`);
   py.kill(); process.exit(bad ? 1 : 0);

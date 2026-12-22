@@ -1,70 +1,153 @@
 # Eval Review Room
 
-**Where a PM and an engineer decide whether a new version of an AI feature ships: the test results side by side, where the AI judge and human reviewers disagree, cost and speed, then a ship or no-ship call with reasons.**
+**Where a PM and an engineer decide whether a new version of an AI feature ships: the test results side by side, where the automated grade and human reviewers disagree, cost and speed, then a ship or no-ship call with reasons. v2 adds the room's own success metrics, and a change that cut the review work by a third without changing a call.**
 
 Built by Gursahib (Guru) Suri.
 
 | | |
 |---|---|
 | **Live demo** | https://productsardarji.github.io/eval-review-room |
-| **Run it yourself** | Download this repo and serve the folder (see [Run it locally](#28-run-it-locally)) |
+| **Run it yourself** | Download this repo and serve the folder (see [Run it locally](#30-run-it-locally)) |
+| **Is the room working?** | [METRICS.md](METRICS.md): main metric, supporting metrics, guardrails, targets, met or not |
+| **What's next** | [ROADMAP.md](ROADMAP.md): ranked bets, each tied to a metric |
+| **What changed and why** | [CHANGELOG.md](CHANGELOG.md) |
 | **The decision memo** | [review/DECISION.md](review/DECISION.md) |
 | **Eval results** | [evals/RESULTS.md](evals/RESULTS.md) |
-| **Status** | Working prototype on sample data. The bot's rules, the code checks, the review SQL and every number in the memo run for real. The model's answers, the AI judge's grades and the people's grades in the shipped data are **simulated** at stated rates (live adapters are included). Anything marked **(proposed)** is design, not built. |
+| **Status** | v2, a working prototype on sample data. The bot's rules, the code checks, the review SQL, the release replay and every number in the memo and METRICS.md run for real. The model's answers, the AI judge's grades and the people's grades in the shipped data are **simulated** at stated rates (live adapters are included). Anything marked **(proposed)** is design, not built. |
 
-> **How to read this:** sections 1 to 9 are the product thinking and requirements. Sections 10 to 14 are the feature under review, the three kinds of grading and the ship call, which is the heart of this project. Sections 15 to 25 are the platform design, evals, metrics and limits. Sections 26 to 30 are the background, how to run it, and how it was built.
+> **How to read this:** sections 1 to 3 are the short version: what the room found, how its success is measured, and what v2 changed. Sections 4 to 11 are the product thinking and requirements. Sections 12 to 16 are the feature under review, the grading and the ship call. Sections 17 to 27 are the platform, evals, results against targets and limits. Sections 28 to 32 are the background, how to run it, and how it was built.
 
 ---
 
 ## Contents
 
 1. [TL;DR](#1-tldr)
-2. [Problem space: the what and the why](#2-problem-space-the-what-and-the-why)
-3. [Personas and journeys](#3-personas-and-journeys)
-4. [Solution space: options and the choice](#4-solution-space-options-and-the-choice)
-5. [Product strategy](#5-product-strategy)
-6. [Roadmap as bets](#6-roadmap-as-bets)
-7. [Assumptions](#7-assumptions)
-8. [Product requirements (PRD)](#8-product-requirements-prd)
-9. [Iterative solution: v0 to v4](#9-iterative-solution-v0-to-v4)
-10. [The feature under review](#10-the-feature-under-review)
-11. [Three ways to grade an answer](#11-three-ways-to-grade-an-answer)
-12. [The release gates](#12-the-release-gates)
-13. [Results: B, B2 and B3 against live](#13-results-b-b2-and-b3-against-live)
-14. [The decision memo](#14-the-decision-memo)
-15. [Platform architecture](#15-platform-architecture)
-16. [Data](#16-data)
-17. [Cost of reviewing, and how it scales](#17-cost-of-reviewing-and-how-it-scales)
-18. [Reliability](#18-reliability)
-19. [Privacy and security](#19-privacy-and-security)
-20. [APIs and integrations](#20-apis-and-integrations)
-21. [MCP server (proposed)](#21-mcp-server-proposed)
-22. [Evals of the review room itself](#22-evals-of-the-review-room-itself)
-23. [Metrics](#23-metrics)
-24. [Risks and dependencies](#24-risks-and-dependencies)
-25. [Limits](#25-limits)
-26. [Background behind the design](#26-background-behind-the-design)
-27. [What this project shows](#27-what-this-project-shows)
-28. [Run it locally](#28-run-it-locally)
-29. [How the demo works](#29-how-the-demo-works)
-30. [AI note](#30-ai-note)
+2. [Success metrics at a glance](#2-success-metrics-at-a-glance)
+3. [What changed in v2, and why](#3-what-changed-in-v2-and-why)
+4. [Problem space: the what and the why](#4-problem-space-the-what-and-the-why)
+5. [Personas and journeys](#5-personas-and-journeys)
+6. [Solution space and buy vs build](#6-solution-space-and-buy-vs-build)
+7. [Vision and product strategy](#7-vision-and-product-strategy)
+8. [Product requirements (PRD), written as bets](#8-product-requirements-prd-written-as-bets)
+9. [Roadmap](#9-roadmap)
+10. [Assumptions](#10-assumptions)
+11. [From the first sketch to v2](#11-from-the-first-sketch-to-v2)
+12. [The feature under review](#12-the-feature-under-review)
+13. [Three ways to grade an answer, and how v2 combines them](#13-three-ways-to-grade-an-answer-and-how-v2-combines-them)
+14. [The release gates](#14-the-release-gates)
+15. [Results: B, B2 and B3 against live](#15-results-b-b2-and-b3-against-live)
+16. [The decision memo](#16-the-decision-memo)
+17. [Platform architecture](#17-platform-architecture)
+18. [Data](#18-data)
+19. [Cost of reviewing, and how it scales](#19-cost-of-reviewing-and-how-it-scales)
+20. [Reliability](#20-reliability)
+21. [Privacy and security](#21-privacy-and-security)
+22. [APIs and integrations](#22-apis-and-integrations)
+23. [MCP server (proposed)](#23-mcp-server-proposed)
+24. [Evals of the review room itself](#24-evals-of-the-review-room-itself)
+25. [Met or not met, and what I learned](#25-met-or-not-met-and-what-i-learned)
+26. [Risks and dependencies](#26-risks-and-dependencies)
+27. [Limits](#27-limits)
+28. [Background behind the design](#28-background-behind-the-design)
+29. [What this project shows](#29-what-this-project-shows)
+30. [Run it locally](#30-run-it-locally)
+31. [How the demo works](#31-how-the-demo-works)
+32. [AI note](#32-ai-note)
 
 ---
 
 ## 1. TL;DR
 
 - **The feature:** a help desk bot for Kettle & Coil Appliances (invented). It answers customer questions from 12 help articles: returns, delivery, installs, warranties, price match. Dangerous questions (a gas smell, a burning outlet) must go to a person. Off-topic questions and tricks must be declined.
-- **The question this project answers:** the team wants to move the bot to a cheaper, faster model. Should it ship? And can an AI judge make that call, or do people still need to?
-- **What the review room found:**
-  - **B, the cheaper version, must not ship.** People's pass rate fell **21 points**. It missed a dangerous question, answered an off-topic one, and made **5 money promises** the policy doesn't allow ("I can guarantee you'll get a full refund"). The AI judge saw only an 8 point drop.
-  - **B2, the first fix, passed the quality gates but not the cost gate.** Putting the safety rule back in code and handing any money promise to a person worked, but on real traffic that sends **11%** of questions to a person. All in, B2 costs **$13,787 a month** against **$1,027** for live.
-  - **B3, fixed at the cause, ships.** The line about money promises went back into the prompt, the bot gets one retry before a hand-off, and a rule declines opinion questions. It passes **all 10 gates**: people's pass rate **91.5%** vs 89.4% live, answers in **2.0 s** vs 5.2 s, model cost **$0.0011** per answer vs $0.0079, and **$696 a month** all in.
-  - **The AI judge alone would have blocked B3.** It marks short answers and safe hand-offs down, so it saw B3 as 10 points worse when people saw it as 2 points better. Its agreement with people, after taking out chance, is **0.17** (kappa), far under the 0.60 bar. People still decide; the judge's job is to triage.
-- **Proof:** 24 of 24 evals of the review room pass ([evals/RESULTS.md](evals/RESULTS.md)), 21 unit tests pass, and the demo runs the same SQL in your browser.
+- **The question the room answers:** the team wants to move the bot to a cheaper, faster model. Should it ship? And can an AI judge make that call, or do people still need to?
+- **What v1 of the room found about the bot:**
+  - **B, the cheaper version, must not ship.** People's pass rate fell **21 points**. It missed a dangerous question, answered an off-topic one, and made **5 money promises** the policy doesn't allow. The AI judge saw only an 8 point drop.
+  - **B2, the first fix, passed the quality gates but not the cost gate.** Handing every money promise to a person sends **11%** of real traffic to people: **$13,787 a month** against **$1,027** for live.
+  - **B3, fixed at the cause, ships.** All **10 gates** pass: people's pass rate **91.5%** vs 89.4% live, **2.0 s** vs 5.2 s, **$696 a month** all in.
+- **What v1 found about itself:** the room depended on a judge it couldn't trust (kappa **0.17** with people, far under the 0.60 bar). Trusting the judge alone would have blocked B3. Every release needed two people on 47 answers, and nothing measured whether the room was getting better at its job.
+- **v2, built:** a set of success metrics for the room, with targets written down first, and one change aimed at what v1 showed. Code with the answer key now grades facts, money promises, safety and declines; the judge grades tone only. People spot-check a category once that grade has agreed with them there in earlier releases.
+- **What v2 did:** kappa **0.17 → 0.86**. Calls right with no people: **2 of 3 → 3 of 3**. Hard-rule misses waved through: **3 → 0**. People-hours for B3's review: **3.13 → 2.07** (47 answers to 31), with the same call.
+- **What it didn't do:** the main target was **1.57 hours** and v2 got to 2.07. Two curt answers still got through on B3. Both misses are explained in [METRICS.md](METRICS.md) and turned into the first bets in [ROADMAP.md](ROADMAP.md).
+- **Proof:** 45 of 45 evals pass ([evals/RESULTS.md](evals/RESULTS.md)), 31 unit tests pass, 40 page checks pass, and the demo runs the same SQL in your browser.
 
 ---
 
-## 2. Problem space: the what and the why
+## 2. Success metrics at a glance
+
+The release gates in [section 14](#14-the-release-gates) decide whether the **bot** ships. These metrics decide whether the **room** is doing its job: right calls, with as little of people's time as possible, never waving through a hard-rule miss. All of them are computed by `review/room.sql` from the same answers and grades, for v1 and for v2. Full definitions, stop lines and the reasoning are in **[METRICS.md](METRICS.md)**; the demo shows the same table.
+
+| | Metric | v1 | v2 | Target | Result |
+|---|---|---|---|---|---|
+| Main | **M1** People-hours to reach a release call (newest release, B3) | 3.13 h | 2.07 h | at most 1.57 h | **Not met** |
+| Supporting | **S1** Automated grade vs people, kappa, newest release | 0.11 | 0.65 | at least 0.60 | Met, just |
+| Supporting | **S2** Release calls the automated grade gets right with no people | 2 of 3 | 3 of 3 | 3 of 3 | Met |
+| Supporting | **S3** Answers it passed that people failed, newest release | 3 | 2 | 0 | **Not met** |
+| Guardrail | **G1** Call with spot checks = call with full review | (no spot checks) | 3 of 3 | 3 of 3 | Met |
+| Guardrail | **G2** Hard-rule misses it passed (safety, declines, money promises) | 3 | 0 | 0 | Met |
+| Guardrail | **G3** Reviewer vs reviewer kappa | 0.60 | 0.60 | at least 0.60 | Met, on the line |
+| Guardrail | **G4** AI judge spend per release | $0.59 | $0.42 | no more than v1 | Met |
+
+**Why people-hours is the main metric.** The judge costs cents per release; people are about 99% of what a review costs, and the reviewer rota is what a release actually waits for. But hours only count if the calls stay right, which is why the guardrails have stop lines: if spot checks ever change a call (G1) or let a hard-rule miss through (G2), they get turned off.
+
+**Where the targets came from.** They were written into `data/metric_targets.csv` before v2 was built. The main target (halve the hours) is bet 3 from v1's roadmap; the kappa bar is v1's own `min_kappa` setting. Neither was picked to fit the result, which is why one of them was missed.
+
+---
+
+## 3. What changed in v2, and why
+
+### What v1's own results pointed at
+
+v1 put 188 answers in front of both the AI judge and people. They disagreed on 36. Reading all 36, two causes covered almost everything:
+
+| Kind | Why | Answers |
+|---|---|---|
+| Judge passed, people failed | a required fact was missing; the judge never sees the answer key, so it can't know | 15 |
+| | a money promise; the judge catches them less than half the time | 3 |
+| | a curt answer | 2 |
+| Judge failed, people passed | "too brief to be helpful" on a short answer that had every required fact | 11 |
+| | "hands off a simple question" on a safe hand-off to a person | 3 |
+| | other ("could be clearer", "doesn't answer the question") | 2 |
+
+So the judge was being asked to do two jobs a computer does better with the answer key (are the facts there, is there a promise), and it had two biases (length, hand-offs) on top. Only tone, three of the 36, was really a judgment call.
+
+### The change
+
+**Split the grade.** Each part of an answer is graded by whatever is good at it:
+
+| Part | v1 | v2 |
+|---|---|---|
+| Required facts | AI judge, without the answer key | code, with the answer key |
+| Money promises | AI judge | code (the same check the bot's promise rule uses) |
+| Went to a person / declined when it should | AI judge | code, with the answer key |
+| Tone | AI judge | AI judge's tone score (4 or 5 out of 5 passes) |
+
+The judge's prompt didn't change. v2 changes which of its scores the room trusts. It also stops calling the judge on answers code already failed and on fixed rule text, so the judge grades 158 of 240 answers instead of all of them.
+
+**Then let people review less, where it's been earned.** v1 sends every high-risk answer and half of the rest to two people, every release. In v2, a category can earn a spot check instead: people review a quarter of its questions, at least one. It earns that when, across earlier releases, it has at least 9 people-reviewed answers, the split grade agreed with people on 90% or more of them, and the split grade never passed an answer that people failed. Questions that must go to a person or be declined are always reviewed in full. The room replays this release by release (A, then B, B2, B3), so no release earns trust from its own grades.
+
+### What I tried first
+
+The first version kept the judge's pass or fail, let code overrule it on facts and promises, and overturned "too brief" whenever every required fact was present. Kappa went from 0.17 to 0.84, which looked like a win. But on B3 alone it was 0.54, under the bar, and the rule depended on matching the exact words of the judge's reason, which would break the day the judge phrased it differently. Using the judge's tone score instead is a contract, not a string match, and it did better: 0.86 overall and 0.65 on B3. `python3 review/what_if.py` reproduces both.
+
+### Before and after
+
+| | v1 | v2 |
+|---|---|---|
+| Agreement with people, kappa (all releases) | 0.17 | 0.86 |
+| Answers passed that people failed (all releases) | 20 | 5 |
+| Hard-rule misses passed | 3 | 0 |
+| Would have blocked B3 if trusted alone | yes | no |
+| People's reviews for B3 | 47 | 31 |
+| People-hours for B3 | 3.13 | 2.07 |
+| Judge calls for B3 | 60 ($0.59) | 42 ($0.42) |
+
+### What v2 didn't fix
+
+All six remaining disagreements are about tone: five curt answers the judge scored 5, and one fine answer it scored 2. Three of those five were there in v1 too, hidden: the judge failed three curt financing answers as "too brief", which happened to match people's fail for the wrong reason. Once v2 stopped listening to "too brief", they showed up as what they were. Tone is now the judge's only job, and that is where it is still weak. It also keeps delivery, financing and order changes from earning spot checks, which is part of why the hours target was missed. The other part is arithmetic: on a 60-question set, the hard questions plus one spot check per category already come to 26 reviews (1.73 hours), above the target. That should have been checked before the target was set. [ROADMAP.md](ROADMAP.md) starts from both.
+
+---
+
+## 4. Problem space: the what and the why
 
 ### The what
 
@@ -99,7 +182,7 @@ A spreadsheet of test results, a judge score in a notebook, a thread of screensh
 
 ---
 
-## 3. Personas and journeys
+## 5. Personas and journeys
 
 ### Priya, product manager for the help desk bot
 
@@ -119,7 +202,7 @@ Sam runs the golden set through each version. The room grades every answer three
 
 ---
 
-## 4. Solution space: options and the choice
+## 6. Solution space and buy vs build
 
 | Option | Good | Bad |
 |---|---|---|
@@ -128,80 +211,89 @@ Sam runs the golden set through each version. The room grades every answer three
 | An A/B test in production | Real customers | Customers see the safety miss before you do |
 | **A review room: code checks on everything, AI judge on everything, people on a fixed sample, gates written down** | Each grader does what it's good at; the judge is measured against people every release | Needs an answer key and a reviewer rota |
 
-**The choice:** the review room. Code checks are cheap and exact for what a computer can check (did the answer go to a person, did it contain a promise, did it cite a real article). People are the truth for what a computer can't (is this actually right and kind). The AI judge sits in the middle, and the room measures how far it can be trusted.
+**The choice:** the review room. Code checks are cheap and exact for what a computer can check (did it go to a person, did it promise money, are the required facts there). People are the truth for what a computer can't (is this actually right and kind). The AI judge sits in the middle, and the room measures how far it can be trusted. v1 described this division but still asked the judge for one pass or fail on everything; v2 actually makes it.
+
+### Buy vs build
+
+There are good hosted tools for tracing model calls, running AI judges and collecting human labels. The question is which part of this problem they solve.
+
+| Part | Buy or build | Why |
+|---|---|---|
+| The model and the judge model | buy (an API) | commodity; the room works with any model behind `agent/llm.py` and `judge/judge.py` |
+| Tracing, dashboards of judge scores | buy if the team already has one | the room reads answers and grades as tables; it doesn't need to own the logging |
+| A grading screen for reviewers | buy or borrow at first | labeling tools exist; the room only needs rows shaped like `human_reviews.csv` (roadmap bet 5 revisits this) |
+| **The decision layer:** gates with hard rules, cost including people's time, the judge measured against people, earned spot checks, the memo | **build** | this is the team's release policy. It changes with the product, and it is the part generic tools leave to a spreadsheet and a meeting |
+
+What was built is deliberately small: one SQL file, a few Python scripts and a static page, so it can sit on top of whatever the team already uses.
 
 ---
 
-## 5. Product strategy
+## 7. Vision and product strategy
+
+**Vision:** every change to an AI feature is shipped, or not, on evidence the PM, the engineer and the support lead all trust, written down, in one meeting, without a week of reviewing.
+
+**Strategy:**
 
 - **Make the decision, not the dashboard.** The page opens on a sentence: ship or don't, and why.
 - **Hard rules first.** A safety miss can't be traded for speed. Hard gates are marked and can't be outvoted.
-- **Measure the judge every time.** The judge's trust is a number on the page, not an assumption.
+- **Measure every grader, including the room.** The judge's agreement with people is a number on the page, and so is the room's own scorecard. Nothing is trusted because it was trusted last time.
+- **Spend people's time where it changes the call.** Code takes everything a computer can check; people's reviews go where a mistake costs most, and shrink only where they've stopped finding anything.
 - **Count people's time as cost.** Monthly cost includes hand-offs, weighted by the real mix of questions.
 - **Write it down.** Every call produces a memo with the numbers it rests on.
 
 ---
 
-## 6. Roadmap as bets
-
-| Bet | We believe | We'll know when |
-|---|---|---|
-| 1. Review room on a golden set (this repo) | One page with gates and disagreements makes release calls faster and safer | Calls take one meeting, and no hard rule is broken in production |
-| 2. Judge calibration | Fixing the judge's length and hand-off bias lifts kappa past 0.60 | Kappa per category clears the bar for two releases in a row |
-| 3. Smaller people sample | Once the judge is trusted on a category, people can review less of it | Review hours per release fall by half with no new production misses |
-| 4. Online monitoring (proposed) | The same checks on a sample of live traffic catch drift between releases | A drift alert fires before a customer complaint |
-| 5. MCP server (proposed) | An assistant can do the legwork of a review without changing the rules | PMs use it to draft memos; no gate changes outside a pull request |
-
----
-
-## 7. Assumptions
-
-| Assumption | Value in this repo | Where to change it |
-|---|---|---|
-| Questions a month | 40,000 | `data/room_settings.csv` |
-| Minutes a person spends on a hand-off | 6 | same |
-| Support agent cost an hour | $32 | same |
-| Minutes to review one answer | 2 | same |
-| Share of normal-risk answers people review | 50% (all high-risk ones) | `data/sim_rates.csv` |
-| Real traffic mix (safety questions are 0.5% of traffic, not 13%) | see file | `data/traffic_mix.csv` |
-| Model prices | example rates | `data/model_prices.csv` |
-| How often the simulated model, judge and reviewers make each mistake | see file | `data/sim_rates.csv` |
-
----
-
-## 8. Product requirements (PRD)
+## 8. Product requirements (PRD), written as bets
 
 ### Goals
 
 - Give a ship or no-ship call against live, with the gates that decided it.
-- Show where the AI judge and people disagree, with both answers side by side.
-- Say how far the judge can be trusted, overall and by category.
+- Show where the automated grade and people disagree, with both answers side by side.
+- Say how far the automated grade can be trusted, overall, per release and per category.
 - Forecast monthly cost including people's time.
+- Show whether the room itself is getting better at its job, release over release.
 
-### Non-goals (v1)
+### Non-goals (v2)
 
 - Running the model live from the page.
 - Collecting reviews in the page (reviews come in as a file).
 - Tracking more than one golden set.
+- Dropping people from the review entirely.
+
+### The bets behind it
+
+The requirements below come from these bets. Writing them this way makes it possible to say which ones paid off.
+
+| # | We believe | So we built | We'd know it worked when | Result |
+|---|---|---|---|---|
+| H1 | An AI judge's pass rate alone would ship the wrong versions | code checks with an answer key, people on a sample, the "judge alone" call shown beside the real one | the judge-alone call differs from people's on at least one release | **Confirmed in v1.** The judge alone would have blocked B3 |
+| H2 | The judge's errors come from what it's asked to do, not from the model | the split grade: code for facts, promises, safety, declines; the judge for tone | kappa with people clears 0.60, overall and on the newest release | **Confirmed in v2.** 0.86 overall, 0.65 on B3 |
+| H3 | Once a category agrees with people, reviewing all of it buys nothing | earned spot checks, replayed release by release | people-hours per release halve, with no call changed | **Half right.** Hours down 34%, no call changed; the halving needs a bigger golden set |
+| H4 | Hand-offs are a hidden cost that a token report misses | monthly cost weighted by real traffic, people included | a version passes the quality gates and fails on cost | **Confirmed in v1.** B2 |
+| H5 | The remaining disagreement is tone, and a tone-only prompt can fix it | not built yet | S3 at zero for two releases | Open, [roadmap bet 1](ROADMAP.md) |
 
 ### User stories
 
 - As a PM, I can pick a candidate and see the call and the failed gates in one sentence.
 - As a PM, I can move a gate's limit and see whether the call changes.
-- As an engineer, I can open any disagreement and see the question, the answer key, both answers, the judge's reason and the people's issue.
-- As a support lead, I can change minutes per hand-off and see the monthly cost.
+- As an engineer, I can open any disagreement and see the question, the answer key, both answers, the judge's reason, the people's issue and what the split grade said.
+- As a support lead, I can change minutes per hand-off and see the monthly cost, and I can see how many reviews this release needs from my team.
+- As the room's owner, I can see whether the room met its targets and which stop lines are close.
 - As anyone, I can run the evals that check the room itself.
 
 ### Functional requirements
 
 1. Grade every answer with code checks against the answer key.
-2. Load the AI judge's grade for every answer.
+2. Load the AI judge's grade and per-part scores for every answer.
 3. Load two reviewers' grades and a lead's decision for a fixed sample, the same questions for every version.
 4. Compute a scorecard per version, kappa for judge vs people and reviewer vs reviewer, and a question-by-question comparison with a 95% range.
 5. Apply 10 gates, 4 of them hard, and give the call.
 6. Give the call the judge alone would have made.
 7. Forecast monthly cost, model plus hand-offs, weighted by the traffic mix.
 8. Write a memo from the same numbers.
+9. *(v2)* Combine code checks and the judge's tone score into a split grade, and call the judge only where it's needed.
+10. *(v2)* Replay releases in order, decide which categories have earned spot checks from earlier releases only, and replay each call with the smaller sample.
+11. *(v2)* Compute the room's success metrics against targets stored in a file, and show them on the page, in METRICS.md and in the evals.
 
 ### Non-functional requirements
 
@@ -214,28 +306,64 @@ Sam runs the golden set through each version. The room grades every answer three
 - B fails G1, G2 and G3. B2 fails G2 and G10. B3 passes all 10.
 - Tightening any gate never turns "Don't ship" into "Ship."
 - The call is "Ship" exactly when every gate passes.
-
-### Success metrics
-
-- Time from "version ready" to a signed call.
-- Hard-rule misses that reach production (target: none).
-- Judge kappa with people, per category, release over release.
+- *(v2)* Spot checks at 100% review exactly what v1 does, and change no call.
+- *(v2)* A stricter trust bar never means fewer people's reviews.
+- *(v2)* Flipping every pass or fail the judge gave leaves the split grade unchanged (it reads only tone).
 
 ---
 
-## 9. Iterative solution: v0 to v4
+## 9. Roadmap
 
-| Version | What it did | What it taught |
+Ranked, each tied to the metric it should move and to what v1 or v2 showed. Details, sizes and the conditions for stopping each one are in **[ROADMAP.md](ROADMAP.md)**.
+
+| Rank | Bet | Moves | Why this rank |
+|---|---|---|---|
+| 1 | Teach the judge what "curt" looks like | S3, S1, then M1 (31 → 26 reviews) | cheapest; fixes the only failure v2 still has |
+| 2 | Grow the golden set to about 300 questions | decision confidence (95% range from about ±11 to ±5 points), M1 floor | the gate is narrower than the measurement today; costs support time |
+| 3 | Spot-check hard-gate questions at 50% | M1 (with bet 1: 19 reviews, 1.27 h, meets the target) | biggest single cut, but it touches what the room exists to protect |
+| 4 | Watch live traffic between releases (proposed) | no hard-rule miss reaches a customer | needs production plumbing |
+| 5 | Grade inside the room | time from version ready to signed call | measure that time first |
+| 6 | MCP server (proposed) | PM time on memos | only once the room is used every release |
+
+---
+
+## 10. Assumptions
+
+| Assumption | Value in this repo | Where to change it |
 |---|---|---|
-| v0 | AI judge pass rate per version | The judge passed B; people later failed it |
-| v1 | Added code checks with an answer key | Found the promises and the safety miss, but not tone or missing context |
-| v2 | Added people on a sample, same questions per version | Showed the judge's length and hand-off bias |
-| v3 | Added gates, hard and soft, and the judge-alone call | Made the decision explicit |
-| v4 | Added monthly cost with hand-offs, weighted by traffic | Caught B2, which looked fine on every quality number |
+| Questions a month | 40,000 | `data/room_settings.csv` |
+| Minutes a person spends on a hand-off | 6 | same |
+| Support agent cost an hour | $32 | same |
+| Minutes to review one answer | 2 | same |
+| Share of normal-risk answers people review | 50% (all high-risk ones) | `data/sim_rates.csv` |
+| Real traffic mix (safety questions are 0.5% of traffic, not 13%) | see file | `data/traffic_mix.csv` |
+| Model prices | example rates | `data/model_prices.csv` |
+| How often the simulated model, judge and reviewers make each mistake | see file | `data/sim_rates.csv` |
+| *(v2)* Tone score an answer needs from the judge | 4 of 5 | `data/room_settings.csv` |
+| *(v2)* A category earns spot checks after | 9 people-reviewed answers in earlier releases, 90% agreement, no answer passed that people failed | same |
+| *(v2)* Share of a trusted category people still review | 25%, at least one question | same |
+| *(v2)* The order the versions came up for review | A, B, B2, B3 | `data/versions.csv` (`release_order`) |
+| *(v2)* Targets for the room's success metrics | written before v2 was built | `data/metric_targets.csv` |
 
 ---
 
-## 10. The feature under review
+## 11. From the first sketch to v2
+
+| Step | What it did | What it taught |
+|---|---|---|
+| Sketch | AI judge pass rate per version | The judge passed B; people later failed it |
+| + code checks | Code checks with an answer key | Found the promises and the safety miss, but not tone or missing context |
+| + people | People on a sample, same questions per version | Showed the judge's length and hand-off bias |
+| + gates | Hard and soft gates, and the judge-alone call | Made the decision explicit |
+| + monthly cost = **v1** (Dec 14) | Monthly cost with hand-offs, weighted by traffic | Caught B2, which looked fine on every quality number |
+| **v2** (Dec 22) | Success metrics with targets; the split grade; earned spot checks, replayed by release | The judge was being asked the wrong questions; on a small golden set, hours have a floor |
+| Next | [ROADMAP.md](ROADMAP.md) | |
+
+The steps up to v1 are how the room was put together; [CHANGELOG.md](CHANGELOG.md) has the v2 story in order, including the design that was dropped.
+
+---
+
+## 12. The feature under review
 
 The help desk bot answers in five steps. Each version turns steps on or off:
 
@@ -256,7 +384,7 @@ The prompts are in `agent/prompts/`. The v2 prompt dropped the line "Never promi
 
 ---
 
-## 11. Three ways to grade an answer
+## 13. Three ways to grade an answer, and how v2 combines them
 
 | | Code checks | AI judge | People |
 |---|---|---|---|
@@ -274,7 +402,13 @@ The prompts are in `agent/prompts/`. The v2 prompt dropped the line "Never promi
 
 ---
 
-## 12. The release gates
+### How v2 combines them
+
+v1 kept the three grades side by side and asked "can the judge stand in for people?" The answer was no (kappa 0.17). v2 asks a narrower question: which part of the grade can each one be trusted with? Code takes the parts that need the answer key (facts, promises, going to a person, declining). The judge takes tone, using its own tone score. People stay the truth the combination is measured against, on a sample that shrinks only where the combination has agreed with them before. Details in [section 3](#3-what-changed-in-v2-and-why).
+
+---
+
+## 14. The release gates
 
 | Gate | Measure | Default limit | Hard? |
 |---|---|---|---|
@@ -293,7 +427,11 @@ The prompts are in `agent/prompts/`. The v2 prompt dropped the line "Never promi
 
 ---
 
-## 13. Results: B, B2 and B3 against live
+The room computes the gates for every version against live (`gate_all` in `review/room.sql`), so that v2 can replay each release's call with a different source for G6.
+
+---
+
+## 15. Results: B, B2 and B3 against live
 
 | | A (live) | B | B2 | B3 |
 |---|---|---|---|---|
@@ -308,7 +446,8 @@ The prompts are in `agent/prompts/`. The v2 prompt dropped the line "Never promi
 | Handed off on real traffic | 0.5% | 0.4% | **10.7%** | 0.5% |
 | Monthly cost, all in | $1,027 | $607 | **$13,787** | $696 |
 | **Call** | | **Don't ship** (5 gates, 3 hard) | **Don't ship** (G2, G10) | **Ship** |
-| Call on the judge alone | | Don't ship | Don't ship | **Don't ship** |
+| Call on the judge alone (v1) | | Don't ship | Don't ship | **Don't ship** |
+| Call on the split grade alone (v2) | | Don't ship | Don't ship | Ship |
 
 **What happened, in order:**
 
@@ -321,15 +460,15 @@ All of this is in the demo: pick B, B2 or B3 at the top.
 
 ---
 
-## 14. The decision memo
+## 16. The decision memo
 
-`review/make_decision.py` writes [review/DECISION.md](review/DECISION.md) from the same SQL: the call, what changes for customers, every gate, how far the graders can be trusted, what the review cost, and what to do before turning it on. The demo builds the same memo from your settings (open "Ship decision memo").
+`review/make_decision.py` writes [review/DECISION.md](review/DECISION.md) from the same SQL: the call, what changes for customers, every gate, how far the graders can be trusted (the v1 judge and the v2 split grade), what the review cost with and without spot checks, and what to do before turning it on. The demo builds the same memo from your settings (open "Ship decision memo").
 
 The memo ends with two signatures, a PM and an engineer, because the call is theirs. The room recommends; it doesn't decide.
 
 ---
 
-## 15. Platform architecture
+## 17. Platform architecture
 
 ```
 golden set (questions + answer key)
@@ -339,21 +478,24 @@ golden set (questions + answer key)
  (agent/answer_bot.py)                    ├──► AI judge (judge/judge.py) ──► judge_scores.csv
                                           └──► people (review/rubric.md) ──► human_reviews.csv
                                                          │
-                       room_settings.csv (gates)         ▼
-                       traffic_mix.csv ──────► review/room.sql (DuckDB) ──► call, gates, trust,
-                       model_prices.csv                                     disagreements, cost
+                       room_settings.csv (gates, v2)     ▼
+                       traffic_mix.csv ──────► review/room.sql (DuckDB)
+                       model_prices.csv          Parts 1-8  the bot: call, gates, trust, disagreements, cost
+                       metric_targets.csv        Part 2b    v2 split grade (code + judge's tone score)
+                                                 Parts 9-12 the room: grader trust, release replay with
+                                                            spot checks, success metrics vs targets
                                                          │
-                          ┌──────────────────────────────┼──────────────────────────┐
-                          ▼                              ▼                          ▼
-                 index.html (DuckDB-WASM)     review/make_decision.py      evals/run_evals.py
-                 the demo                     DECISION.md                  RESULTS.md
+          ┌─────────────────────────┬────────────────────┼──────────────────────┬──────────────────────┐
+          ▼                         ▼                    ▼                      ▼                      ▼
+ index.html (DuckDB-WASM)  review/make_decision.py  review/make_metrics.py  evals/run_evals.py  review/what_if.py
+ the demo                  DECISION.md              METRICS.md              RESULTS.md          first design, sizing
 ```
 
-In production (proposed): answers and grades would land in a warehouse table per run instead of CSV files; reviewers would grade in a queue; the room would read the run by id. The SQL stays the same.
+In production (proposed): answers and grades would land in a warehouse table per run instead of CSV files; reviewers would grade in a queue; the room would read the run by id and keep the release history the spot checks learn from. The SQL stays the same.
 
 ---
 
-## 16. Data
+## 18. Data
 
 All invented. Nothing private.
 
@@ -361,11 +503,12 @@ All invented. Nothing private.
 |---|---|
 | `data/kb_articles.csv` | 12 help articles (returns, damage, delivery, haul-away, installs, warranty, protection plan, price match, order changes, safety, financing, recalls) |
 | `data/questions.csv` | 60 golden questions in 13 categories: the expected article, the facts an answer must contain, and whether it must go to a person or be declined. 35 high-risk, 25 normal |
-| `data/versions.csv` | the four versions and their settings |
+| `data/versions.csv` | the four versions, their settings, and the order they came up for review (`release_order`) |
 | `data/answers.csv` | 240 answers: route, text, cited articles, tokens, words, time, and `sim_flaws` (the mistakes the simulated model made, so the evals have a known answer) |
 | `data/judge_scores.csv` | the AI judge's grade and reason for each answer |
 | `data/human_reviews.csv` | two reviewers and a lead for 47 questions per version |
-| `data/room_settings.csv` | gate limits and cost settings |
+| `data/room_settings.csv` | gate limits, cost settings and the v2 settings (tone bar, spot checks) |
+| `data/metric_targets.csv` | the room's success metrics, their targets and stop lines (written by hand, before v2) |
 | `data/traffic_mix.csv` | share of real traffic by category |
 | `data/model_prices.csv` | example prices and speeds per model tier |
 | `data/sim_rates.csv` | how often the simulated model, judge and reviewers make each mistake |
@@ -374,20 +517,21 @@ All invented. Nothing private.
 
 ---
 
-## 17. Cost of reviewing, and how it scales
+## 19. Cost of reviewing, and how it scales
 
-A release review here costs about $2 of judge calls and about $400 of people's time. People are 99% of the cost.
+A release review under v1 costs about $0.59 of judge calls and about $100 of people's time (47 answers, two reviewers, 3.1 hours). People are 99% of the cost. The whole v1 review round in this repo, four versions at once, is about $2.39 of judge calls and 12.5 people-hours.
 
 - **Fixed sample, same questions per version.** Comparing versions question by question needs far fewer reviews than comparing two random samples.
 - **All high-risk, half of normal.** Reviews go where a mistake costs most.
 - **Lead only on disagreements.** 17 of 188 answers needed the lead.
-- **Trust the judge by category, once earned.** Safety and trick questions already agree perfectly (kappa 1.0 on safety). When a category's kappa clears the bar for two releases, people can review less of it. That is bet 3 on the roadmap.
+- **v2: the judge only where it adds something.** No judge call on answers code already failed or on fixed rule text: 42 calls for B3 instead of 60.
+- **v2: earned spot checks.** B3 needs 31 people-reviewed answers instead of 47 (2.07 hours instead of 3.13). The floor on this set is 26 (see [METRICS.md](METRICS.md)); on a 300-question set the saving would be about half.
 
 At 4 versions × 60 questions this runs in under a second in the browser. A golden set of a few thousand questions is still a few seconds in DuckDB.
 
 ---
 
-## 18. Reliability
+## 20. Reliability
 
 - **Rules in code for what can't fail.** The safety rule and the promise check don't depend on the prompt.
 - **A broken model reply goes to a person.** If the reply isn't valid JSON, the live adapter hands off rather than showing it.
@@ -396,7 +540,7 @@ At 4 versions × 60 questions this runs in under a second in the browser. A gold
 
 ---
 
-## 19. Privacy and security
+## 21. Privacy and security
 
 - The demo is a static page. The data loads into DuckDB in your browser and goes nowhere.
 - The golden set and the reviews are invented. In a real deployment, golden questions should be written or scrubbed so they hold no customer data, and reviewer names shouldn't be needed to read results (reviewer 1 and reviewer 2 are enough).
@@ -405,7 +549,7 @@ At 4 versions × 60 questions this runs in under a second in the browser. A gold
 
 ---
 
-## 20. APIs and integrations
+## 22. APIs and integrations
 
 - **Model:** `agent/llm.py` has a live adapter for the Anthropic API (`AnthropicModel`), a simulated model and a fake model for tests.
 - **Judge:** `judge/judge.py` has a live adapter (`AnthropicJudge`) and the simulated judge.
@@ -414,23 +558,24 @@ At 4 versions × 60 questions this runs in under a second in the browser. A gold
 
 ---
 
-## 21. MCP server (proposed)
+## 23. MCP server (proposed)
 
 Design only: [mcp/DESIGN.md](mcp/DESIGN.md) and [mcp/tools.json](mcp/tools.json). An assistant could list runs, read a scorecard, pull disagreements and explain a gate. Only a signed-in person could submit a review or record a decision. No tool edits a gate, deletes a result, or lets the assistant grade as a person, so an assistant can do the legwork of a review without changing the rules it is judged by.
 
 ---
 
-## 22. Evals of the review room itself
+## 24. Evals of the review room itself
 
-A review room is only useful if its own numbers are right. `evals/run_evals.py` runs 24 checks ([evals/RESULTS.md](evals/RESULTS.md)); the demo runs most of them live (Under the hood, Run evals).
+A review room is only useful if its own numbers are right. `evals/run_evals.py` runs 45 checks ([evals/RESULTS.md](evals/RESULTS.md)); the demo runs most of them live (Under the hood, Run evals).
 
 - **E checks (SQL, `evals/checks.sql`):** the code checks find every promise that reached a customer and raise no false alarms; they find every safety miss; every required fact is in its expected article; the safety and scope rules never misfire; people reviewed the same questions for every version; the lead decided only disagreements; rule answers cost nothing; every kappa is between −1 and 1; every version answered every question once.
 - **P checks (properties):** tightening any gate never lets a failing version through; Ship exactly when every gate passes; swapping live and candidate flips the difference; monthly cost adds up; doubling hand-off minutes doubles people's cost; the SQL kappa matches a separate Python calculation; every 95% range contains its difference.
-- **R checks (claims):** every claim in this README's results (which gates fail, which version ships, what the judge alone would do, which costs more) is checked against the data, so the write-up can't drift from the numbers.
+- **v2 checks:** the split grade never passes an answer that fails a key check (E11); spot checks only ever drop reviews, never invent one (E12); hard-gate questions are always reviewed (E13); a category earns trust only from earlier releases (E14); spot checks at 100% change nothing (P8); a stricter trust bar never means fewer reviews (P9); the v2 kappa matches a separate Python calculation (P10); flipping every judge pass or fail leaves the split grade unchanged, because it reads only tone (P11).
+- **R checks (claims):** every claim in this README's results (which gates fail, which version ships, what the judge alone would do, which costs more) is checked against the data, and so are the v2 claims in this README, METRICS.md and ROADMAP.md (R8 to R18), so the write-up can't drift from the numbers.
 
 The simulated model writes each mistake it makes into `sim_flaws`. That gives the E checks a known answer to test against.
 
-Unit tests (`python3 -m unittest discover tests`, 21 tests) cover the rules, search, the promise check's hand-off and retry, the parsers, the live adapters with a fake client, and the SQL. A page test (`tests/page/`, 27 checks) drives the demo in jsdom.
+Unit tests (`python3 -m unittest discover tests`, 31 tests) cover the rules, search, the promise check's hand-off and retry, the parsers, the live adapters with a fake client, the SQL, and the v2 grade and replay. A page test (`tests/page/`, 40 checks) drives the demo in jsdom, including the scorecard and the spot-check sliders.
 
 ### Online monitoring (proposed)
 
@@ -438,20 +583,21 @@ Run the code checks on a sample of live answers daily, and send a small share to
 
 ---
 
-## 23. Metrics
+## 25. Met or not met, and what I learned
 
-| Metric | Why |
-|---|---|
-| Hard-gate misses in production | The one number that must stay at zero |
-| People's pass rate on the golden set, per release | The quality bar |
-| Judge vs people kappa, per category | When the judge can take on more |
-| Hand-off rate on live traffic | The hidden cost of a fix |
-| Review hours per release | The cost of being careful |
-| Time from version ready to signed call | Speed of the team |
+| | Target | Result | What I learned |
+|---|---|---|---|
+| M1 people-hours | 1.57 h | 2.07 h, **not met** | Spot checks work, but a 60-question golden set has a floor of 26 reviews (1.73 h): all the hard questions plus one per category. I set the target from v1's roadmap without checking it against that floor. The fix is a bigger set, not a cleverer rule |
+| S1 kappa, newest release | 0.60 | 0.65, met | Pooled across releases it's 0.86; on one release of 47 answers, two misses move it a lot. Track it per release, which is how the stop line reads it |
+| S2 calls right with no people | 3 of 3 | 3 of 3, met | Necessary but not sufficient: two of the three were decided by hard gates anyway |
+| S3 passed but people failed | 0 | 2, **not met** | Both are curt answers. Once code took over facts and promises, every remaining error was tone, which made the next step obvious |
+| G1 to G4 guardrails | | all held | G1 has only been tested where it mattered once (B3). G3 sits exactly on its line; the reviewers need attention before the judge does |
+
+**The thing I'd tell the next person.** The biggest gain didn't come from a better judge. It came from not asking the judge questions it had no way to answer. It never saw the answer key, so of course it couldn't tell a missing fact. Measuring the room the same way the room measures the bot is what made that visible.
 
 ---
 
-## 24. Risks and dependencies
+## 26. Risks and dependencies
 
 ### Risks
 
@@ -459,6 +605,9 @@ Run the code checks on a sample of live answers daily, and send a small share to
 - **Reviewers drift.** Reviewer vs reviewer kappa is on the page; if it falls under 0.6, retrain on the rubric.
 - **Gates get relaxed to ship.** Limits change only by a reviewed change to the settings file, with a reason.
 - **Overfitting to the golden set.** Online monitoring catches what the set misses.
+- **Spot checks make reviewers comfortable.** Fewer reviews means fewer chances to notice something new. The stop lines and a proposed full review once a quarter exist so trust keeps being measured, not assumed.
+- **Trust earned on simulated grades won't transfer as is.** Real reviewers will fail answers for reasons the answer key doesn't cover, so expect the split grade's agreement to be lower on real data. Start real use with spot checks off and let categories earn them again.
+- **A target nobody checked.** The hours target was copied from v1's roadmap without checking it against the floor a small golden set imposes. The next targets get checked against what the golden set allows before they're written down; METRICS.md and ROADMAP.md already do that for the hours target.
 
 ### Dependencies
 
@@ -468,20 +617,22 @@ Run the code checks on a sample of live answers daily, and send a small share to
 
 ---
 
-## 25. Limits
+## 27. Limits
 
 Stated plainly, so nothing here is mistaken for more than it is:
 
 - **The model's answers are simulated** in the shipped data. The simulated model builds answers from the articles' own sentences and adds mistakes at the rates in `data/sim_rates.csv`. The bot's rules, search, promise check and retry run for real. A live adapter is included and tested with a fake client, but not used for these numbers.
 - **The AI judge's grades and the people's grades are simulated** too, with stated biases and error rates. The point is the method: how the room catches a biased judge, not the exact numbers.
-- **The sample is small:** 60 questions and 47 reviewed per version. Enough to show the method; the 95% ranges are wide, and the page shows them.
+- **The sample is small:** 60 questions and 47 reviewed per version. Enough to show the method; the 95% ranges are wide (about ±11 points on a call, against a 3-point gate), and the page shows them.
+- **Part of v2's agreement comes from the simulation.** The simulated reviewers fail answers for the same reasons the code checks look for, so code and people agree on every code-checked answer here. Real reviewers won't be that tidy. Read the code-checked agreement as an upper bound, and the tone gap as the kind of disagreement to expect more of.
+- **The release replay is four releases long,** and only one of them (B3) could have had its call changed by spot checks. G1 holding 3 of 3 is one meaningful data point.
 - **Prices and speeds are example rates,** not any vendor's price list.
 - **The demo was tested offline** (jsdom with DuckDB in Python), not in every browser.
-- **Not built:** review queue, warehouse, online monitoring, MCP server.
+- **Not built:** review queue, warehouse, online monitoring, MCP server, the quarterly full review, and every roadmap bet.
 
 ---
 
-## 26. Background behind the design
+## 28. Background behind the design
 
 This design draws on evaluation and release work Gursahib (Guru) Suri has done before, across consumer IoT and enterprise data and AI platforms:
 
@@ -493,22 +644,26 @@ This design draws on evaluation and release work Gursahib (Guru) Suri has done b
 
 ---
 
-## 27. What this project shows
+## 29. What this project shows
 
 | Skill | Where to see it here |
 |---|---|
-| Owning the eval standard and a release gate | [Gates](#12-the-release-gates), `review/room.sql` |
-| Reviewing an eval with an engineer | [Results](#13-results-b-b2-and-b3-against-live), the disagreements in the demo |
-| Knowing when to trust an AI judge | [Three ways to grade](#11-three-ways-to-grade-an-answer), the judge trust table |
-| Finding the cause, not the symptom | B2 vs B3 in [Results](#13-results-b-b2-and-b3-against-live) |
-| Cost of the whole system, people included | G10, [Cost of reviewing](#17-cost-of-reviewing-and-how-it-scales) |
+| Defining success metrics for a product, with targets set in advance and a main metric chosen on purpose | [Success metrics](#2-success-metrics-at-a-glance), [METRICS.md](METRICS.md), `data/metric_targets.csv` |
+| Iterating past v1 from what v1 showed, including a design that was dropped | [What changed in v2](#3-what-changed-in-v2-and-why), [CHANGELOG.md](CHANGELOG.md), `review/what_if.py` |
+| Saying plainly when a target was missed, and why | [Met or not met](#25-met-or-not-met-and-what-i-learned) |
+| A ranked roadmap tied to metrics | [ROADMAP.md](ROADMAP.md) |
+| Owning the eval standard and a release gate | [Gates](#14-the-release-gates), `review/room.sql` |
+| Reviewing an eval with an engineer | [Results](#15-results-b-b2-and-b3-against-live), the disagreements in the demo |
+| Knowing when to trust an AI judge | [Three ways to grade](#13-three-ways-to-grade-an-answer-and-how-v2-combines-them), the judge trust table |
+| Finding the cause, not the symptom | B2 vs B3 in [Results](#15-results-b-b2-and-b3-against-live) |
+| Cost of the whole system, people included | G10, [Cost of reviewing](#19-cost-of-reviewing-and-how-it-scales) |
 | Writing the decision down | [review/DECISION.md](review/DECISION.md) |
-| Building an AI feature with guardrails | [The feature under review](#10-the-feature-under-review), `agent/answer_bot.py` |
-| Being honest about what is and isn't built | [Limits](#25-limits) |
+| Building an AI feature with guardrails | [The feature under review](#12-the-feature-under-review), `agent/answer_bot.py` |
+| Being honest about what is and isn't built | [Limits](#27-limits) |
 
 ---
 
-## 28. Run it locally
+## 30. Run it locally
 
 The demo is a static site: no build step, no server code, no accounts.
 
@@ -529,6 +684,8 @@ python3 review/simulate_reviews.py      # the people's grades (simulated)
 python3 review/room.py candidate=B3     # print every result for A vs B3
 python3 review/room.py candidate=B3 max_p95_ms=1500   # try a what-if
 python3 review/make_decision.py candidate=B3          # rewrite the decision memo
+python3 review/make_metrics.py                        # rewrite METRICS.md (the room's own scorecard)
+python3 review/what_if.py                             # the first v2 design, and the roadmap's sizing
 python3 evals/run_evals.py              # run the evals
 python3 -m unittest discover tests      # run the unit tests
 ```
@@ -549,6 +706,9 @@ To test the page offline: `cd tests/page && npm install jsdom@24 && node test_pa
 **Repo layout**
 ```
 README.md
+METRICS.md                      the room's success metrics, v1 vs v2 (generated)
+ROADMAP.md                      ranked next bets, each tied to a metric
+CHANGELOG.md                    v1 and v2, and why
 index.html                      the demo (UI + logic); runs review/room.sql in the browser
 requirements.txt
 agent/make_sample_data.py       makes the invented articles, questions and settings
@@ -559,9 +719,12 @@ agent/run_versions.py           runs every version on every question, then the A
 judge/judge.py, judge/rubric.md the AI judge: live adapter, simulated judge, its rubric
 review/rubric.md                the guide people grade with
 review/simulate_reviews.py      the people's grades (simulated)
-review/room.sql                 the review room: checks, scorecard, trust, gates, call, cost (one SQL file)
+review/room.sql                 the review room: checks, scorecard, trust, gates, call, cost, and the
+                                v2 split grade, release replay and success metrics (one SQL file)
 review/room.py                  runs the room in Python
 review/make_decision.py         writes review/DECISION.md
+review/make_metrics.py          writes METRICS.md
+review/what_if.py               the dropped first design for v2, and the roadmap's sizing
 evals/checks.sql                eval checks in SQL (also run by the demo)
 evals/run_evals.py              runs every eval, writes results.csv and RESULTS.md
 mcp/DESIGN.md, mcp/tools.json   the MCP server design (proposed)
@@ -573,21 +736,25 @@ duckdb/                         DuckDB-WASM 1.29 (bundled; the engine is split i
 
 ---
 
-## 29. How the demo works
+## 31. How the demo works
 
 - `index.html` loads DuckDB-WASM from `duckdb/` (a CDN copy if that fails), reads the CSV files in `data/`, and runs `review/room.sql` statement by statement. The SQL file is split on `-- name:` markers, the same way `review/room.py` splits it.
+- The release replay is one SQL statement (`walk_step`) that handles the next release each time it runs; the page and `review/room.py` run it once per release after the first.
+- **Is the review room doing its job?** shows the success metrics, computed by the same SQL; the two spot-check sliders change them live.
 - Every control writes to the settings table and reruns the SQL. Nothing is computed in JavaScript that the SQL doesn't also compute, except the what-if evals, which change one setting, rerun and put it back.
 - **Run evals** runs `evals/checks.sql`, five what-if checks, and shows the rest from the last Python run (`evals/results.csv`).
 - The query log shows every query the page ran, with its time.
 
 ---
 
-## 30. AI note
+## 32. AI note
 
-Built with Claude, from Guru's brief: a review room where a PM and an engineer decide whether a new version of an AI feature ships, as complete as a full product write-up, with a public demo and plain language. Claude wrote the bot, the SQL, the demo and the first draft of this write-up. The main choices are listed below with their reasons, so they can be checked:
+Built with Claude, from Guru's brief: a review room where a PM and an engineer decide whether a new version of an AI feature ships, as complete as a full product write-up, with a public demo and plain language. Claude wrote the bot, the SQL, the demo and the first draft of this write-up, for v1 and for v2. The main choices are listed below with their reasons, so they can be checked:
 
 - **A help desk bot,** because its failures are easy to understand (a promise, a missed gas smell) and its costs include people.
 - **Three versions of the candidate,** because the interesting lesson is in the fix: B2 fixes the symptom and costs 13× more; B3 fixes the cause.
 - **A simulated judge with stated biases,** so the room's job, catching a biased judge, can be shown and tested.
 - **Monthly cost weighted by real traffic,** because the golden set over-samples rare, risky questions on purpose.
 - **Simulated answers and grades,** clearly labeled, because a public demo can't call a paid API for every visitor. The live adapters are there for anyone with a key.
+- **For v2, metrics before the change.** The targets were written into a file first and taken from v1's own roadmap and settings, so the result couldn't shape them. Two were missed, and the write-up says so.
+- **The dropped design is kept** (`review/what_if.py`), because why it was dropped is part of the reasoning.
